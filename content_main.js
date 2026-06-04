@@ -361,16 +361,188 @@
   }
 
   function renderRxPanel(panel) {
-    const h = document.createElement('div');
-    h.className = 'vuf-panel-header';
-    h.innerHTML = '<span>Prescriptions</span><button><span class="material-icons-round">close</span></button>';
-    h.querySelector('button').addEventListener('click', closePanel);
-    panel.appendChild(h);
-    const msg = document.createElement('div');
-    msg.className = 'vuf-empty';
-    msg.textContent = 'Rx panel — coming in Tasks 6–7';
-    panel.appendChild(msg);
+    // Header
+    const header = document.createElement('div');
+    header.className = 'vuf-panel-header';
+    header.innerHTML = '<span>Prescriptions</span>';
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '<span class="material-icons-round">close</span>';
+    closeBtn.addEventListener('click', closePanel);
+    header.appendChild(closeBtn);
+    panel.appendChild(header);
+
+    if (!isPrescriptionDialog()) {
+      const msg = document.createElement('div');
+      msg.className = 'vuf-empty';
+      msg.innerHTML = 'Open the <strong>PRESCRIPTION</strong> dialog first.';
+      panel.appendChild(msg);
+      buildPanelFooter(panel);
+      return;
+    }
+
+    // Sub-tabs
+    const subTabs = document.createElement('div');
+    subTabs.className = 'vuf-sub-tabs';
+    const tplTab = document.createElement('button');
+    tplTab.className = 'vuf-sub-tab' + (rxSubTab === 'templates' ? ' active' : '');
+    tplTab.textContent = 'Templates';
+    tplTab.addEventListener('click', () => { rxSubTab = 'templates'; renderPanel(); });
+    const reTab = document.createElement('button');
+    reTab.className = 'vuf-sub-tab' + (rxSubTab === 'reorder' ? ' active' : '');
+    reTab.textContent = 'Reorder Past';
+    reTab.addEventListener('click', () => { rxSubTab = 'reorder'; renderPanel(); });
+    subTabs.appendChild(tplTab);
+    subTabs.appendChild(reTab);
+    panel.appendChild(subTabs);
+
+    if (rxSubTab === 'templates') renderTemplatesSubTab(panel);
+    else renderReorderSubTab(panel);
+
     buildPanelFooter(panel);
+  }
+
+  function renderReorderSubTab(panel) {
+    const list = document.createElement('div');
+    list.className = 'vuf-list';
+    list.innerHTML = '<div class="vuf-loading">Loading past prescriptions…</div>';
+    panel.appendChild(list);
+
+    const patientId = getPatientId();
+    if (!patientId) {
+      list.innerHTML = '<div class="vuf-empty">Could not detect patient ID.</div>';
+      return;
+    }
+
+    const $http = getAngularHttp();
+    if (!$http) {
+      list.innerHTML = '<div class="vuf-empty">AngularJS not available.</div>';
+      return;
+    }
+
+    $http.get('/api/prescriptions', { params: {
+      'filter[episode_patient_id]': patientId,
+      'include': 'prescription-items,prescription-items.medicine',
+      'page[size]': 20
+    }})
+    .then(resp => {
+      const prescriptions = parsePrescriptions(resp.data);
+      if (prescriptions.length === 0) {
+        list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      prescriptions.forEach(rx => {
+        const item = document.createElement('div');
+        item.className = 'vuf-item';
+        item.style.flexDirection = 'column';
+        item.style.alignItems = 'flex-start';
+        item.style.gap = '4px';
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;width:100%';
+
+        const info = document.createElement('div');
+        info.className = 'vuf-item-info';
+        info.innerHTML = `
+          <div class="vuf-item-name">${escHtml(rx.number)}</div>
+          <div class="vuf-item-sub">${escHtml(rx.date)} · ${rx.medicines.length} medicine${rx.medicines.length !== 1 ? 's' : ''}</div>
+        `;
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'vuf-btn-apply';
+        applyBtn.textContent = 'Reorder';
+
+        const statusEl = document.createElement('div');
+        statusEl.className = 'vuf-status info';
+
+        applyBtn.addEventListener('click', async () => {
+          applyBtn.disabled = true;
+          applyBtn.textContent = '…';
+          await injectPrescription(rx.medicines, statusEl);
+          applyBtn.textContent = 'Reorder';
+          applyBtn.disabled = false;
+        });
+
+        topRow.appendChild(info);
+        topRow.appendChild(applyBtn);
+        item.appendChild(topRow);
+        item.appendChild(statusEl);
+        list.appendChild(item);
+      });
+    })
+    .catch(() => {
+      list.innerHTML = '<div class="vuf-empty">Failed to load prescriptions.</div>';
+    });
+  }
+
+  function parsePrescriptions(data) {
+    const included = data.included || [];
+    const rxItems = included.filter(i => i.type === 'prescription-items');
+    const medicines = included.filter(i => i.type === 'medicines');
+    const medMap = Object.fromEntries(medicines.map(m => [m.id, m]));
+
+    return (data.data || []).map(rx => {
+      const itemIds = (rx.relationships?.['prescription-items']?.data || []).map(i => i.id);
+      const rxMeds = itemIds.map(id => {
+        const item = rxItems.find(i => i.id === id);
+        if (!item) return null;
+        const medId = item.relationships?.medicine?.data?.id;
+        const med = medMap[medId];
+        return {
+          medicineObj: med || null,
+          instructions: item.attributes?.instructions || '',
+          quantity: item.attributes?.quantity || 1,
+        };
+      }).filter(Boolean).filter(m => m.medicineObj);
+
+      const dateStr = rx.attributes?.created_at
+        ? rx.attributes.created_at.substring(0, 10)
+        : '';
+
+      return {
+        number: rx.attributes?.memo_number || rx.id,
+        date: dateStr,
+        medicines: rxMeds,
+      };
+    });
+  }
+
+  function injectPrescription(medicines, statusEl) {
+    const dialog = getDialog();
+    if (!dialog) { showStatus(statusEl, 'err', 'Prescription dialog not open.'); return Promise.resolve(); }
+
+    let scope;
+    try { scope = angular.element(dialog).scope(); } catch (e) {}
+    if (!scope?.ctrl?.prescriptionItems) { showStatus(statusEl, 'err', 'Could not access dialog scope.'); return Promise.resolve(); }
+
+    const ctrl = scope.ctrl;
+    let injected = 0;
+
+    for (const med of medicines) {
+      if (!med.medicineObj) continue;
+
+      ctrl.formItem = { item: med.medicineObj };
+      ctrl.selectedMedicineChange(med.medicineObj); // synchronous
+
+      if (!ctrl.formItem.data) ctrl.formItem.data = {};
+      if (!ctrl.formItem.data.attributes) ctrl.formItem.data.attributes = {};
+      ctrl.formItem.data.attributes.instructions = med.instructions || '';
+      ctrl.formItem.quantity = med.quantity || 1;
+      ctrl.formItem.diagnosis = ctrl.diagnosis?.[0] || '';
+      ctrl.addItem();
+      injected++;
+    }
+
+    try { scope.$apply(); } catch (e) {}
+
+    if (injected > 0) {
+      showStatus(statusEl, 'ok', `${injected} medicine${injected !== 1 ? 's' : ''} added — review and save`);
+      setTimeout(closePanel, 1500);
+    } else {
+      showStatus(statusEl, 'warn', 'No medicines could be injected.');
+    }
+
+    return Promise.resolve();
   }
 
   function openHistory() {

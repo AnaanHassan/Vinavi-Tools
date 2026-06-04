@@ -414,7 +414,7 @@ async function searchMedicines(query, resultsEl) {
     // The popup runs in the extension context, not the page context.
     // We fetch the prescribable medicines API using the browser's stored cookies
     // (the user must be logged in to Vinavi).
-    const url = `https://api.aasandha.mv/api/medicines/prescribable?filter[query]=${encodeURIComponent(query)}&filter[is_active]=true&page[size]=20`;
+    const url = `https://vinavi.aasandha.mv/api/medicines/prescribable?filter[query]=${encodeURIComponent(query)}&filter[is_active]=true&page[size]=20`;
     const resp = await fetch(url, { credentials: 'include' });
     const data = await resp.json();
     const medicines = data.data || [];

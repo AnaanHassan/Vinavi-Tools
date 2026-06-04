@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Lab sets, Rx templates, Rx reorder, and patient history for vinavi.aasandha.mv",
   "permissions": ["storage"],
+  "host_permissions": ["https://vinavi.aasandha.mv/*"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {

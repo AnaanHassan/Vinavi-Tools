@@ -436,13 +436,28 @@
       return;
     }
 
-    $http.get('/api/prescriptions', { params: {
-      'filter[episode_patient_id]': patientId,
-      'include': 'prescription-items,prescription-items.medicine',
-      'page[size]': 20
-    }})
-    .then(resp => {
-      const prescriptions = parsePrescriptions(resp.data);
+    // Two-step: get recent episodes, then fetch prescriptions per episode
+    $http.get(`/api/patients/${patientId}/episodes`, { params: { 'page[size]': 10 } })
+    .then(async episodesResp => {
+      const episodeIds = ((episodesResp.data && episodesResp.data.data) || []).map(e => e.id);
+      if (episodeIds.length === 0) {
+        list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
+        return;
+      }
+      const rxResponses = await Promise.all(
+        episodeIds.map(epId =>
+          $http.get(`/api/episodes/${epId}/prescriptions`, { params: {
+            'include': 'prescription-items,prescription-items.medicine'
+          }}).catch(() => null)
+        )
+      );
+      const allData = { data: [], included: [] };
+      rxResponses.forEach(r => {
+        if (!r) return;
+        allData.data.push(...(r.data?.data || []));
+        allData.included.push(...(r.data?.included || []));
+      });
+      const prescriptions = parsePrescriptions(allData);
       if (prescriptions.length === 0) {
         list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
         return;

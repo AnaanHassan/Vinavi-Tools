@@ -545,6 +545,91 @@
     return Promise.resolve();
   }
 
+  function renderTemplatesSubTab(panel) {
+    if (store.rxTemplates.length === 0) {
+      const msg = document.createElement('div');
+      msg.className = 'vuf-empty';
+      msg.textContent = 'No templates saved. Use the extension popup to create templates.';
+      panel.appendChild(msg);
+      return;
+    }
+
+    const searchWrap = document.createElement('div');
+    searchWrap.className = 'vuf-search';
+    const searchInput = document.createElement('input');
+    searchInput.placeholder = 'Search templates…';
+    searchWrap.appendChild(searchInput);
+    panel.appendChild(searchWrap);
+
+    const list = document.createElement('div');
+    list.className = 'vuf-list';
+    panel.appendChild(list);
+
+    const sorted = [...store.rxTemplates].sort((a, b) => {
+      if (a.starred && !b.starred) return -1;
+      if (!a.starred && b.starred) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    function renderList(query) {
+      list.innerHTML = '';
+      const filtered = query
+        ? sorted.filter(t => t.name.toLowerCase().includes(query.toLowerCase()))
+        : sorted;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="vuf-empty">No templates match.</div>';
+        return;
+      }
+
+      filtered.forEach(tpl => {
+        const item = document.createElement('div');
+        item.className = 'vuf-item';
+
+        const star = document.createElement('span');
+        star.className = 'vuf-star' + (tpl.starred ? '' : ' off');
+        star.innerHTML = '<span class="material-icons-round">star</span>';
+
+        const info = document.createElement('div');
+        info.className = 'vuf-item-info';
+        const medNames = tpl.medicines.map(m => {
+          const a = m.medicineObj?.attributes;
+          return a ? `${a.name}${a.strength ? ' ' + a.strength : ''}` : '?';
+        }).join(', ');
+        info.innerHTML = `
+          <div class="vuf-item-name">${escHtml(tpl.name)}</div>
+          <div class="vuf-item-sub">${escHtml(medNames)}</div>
+        `;
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'vuf-btn-apply';
+        applyBtn.textContent = 'Apply';
+
+        const statusEl = document.createElement('div');
+        statusEl.className = 'vuf-status info';
+
+        applyBtn.addEventListener('click', async () => {
+          applyBtn.disabled = true;
+          await injectPrescription(tpl.medicines, statusEl);
+          applyBtn.disabled = false;
+        });
+
+        item.appendChild(star);
+        item.appendChild(info);
+        item.appendChild(applyBtn);
+
+        const wrap = document.createElement('div');
+        wrap.style.padding = '0 2px';
+        wrap.appendChild(item);
+        wrap.appendChild(statusEl);
+        list.appendChild(wrap);
+      });
+    }
+
+    renderList('');
+    searchInput.addEventListener('input', () => renderList(searchInput.value.trim()));
+  }
+
   function openHistory() {
     closePanel();
     // History overlay — Task 8–9

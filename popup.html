@@ -1,1 +1,30 @@
-<!DOCTYPE html><html><body></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="popup.css">
+  <title>Vinavi Tools</title>
+</head>
+<body>
+  <div id="app">
+    <div class="popup-header">
+      <span class="material-icons-round">medical_services</span>
+      Vinavi Tools
+    </div>
+    <div class="popup-tabs">
+      <button class="popup-tab active" data-tab="labs">
+        <span class="material-icons-round">biotech</span> Lab Sets
+      </button>
+      <button class="popup-tab" data-tab="rx">
+        <span class="material-icons-round">medication</span> Rx Templates
+      </button>
+    </div>
+    <div id="tab-labs" class="tab-content"></div>
+    <div id="tab-rx" class="tab-content" style="display:none"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

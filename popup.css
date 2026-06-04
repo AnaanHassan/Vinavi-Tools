@@ -1,1 +1,145 @@
-/* popup.css — Task 10 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --blue: #1565C0; --blue-lt: #1976D2; --blue-bg: #E3F2FD;
+  --white: #fff; --bg: #F5F7FA; --border: #E2E8F0;
+  --text: #1a2332; --muted: #64748b; --muted2: #94a3b8;
+  --gold: #FFC107; --red: #EF5350;
+}
+
+body { font-family: 'Inter', sans-serif; width: 340px; min-height: 200px; background: var(--white); color: var(--text); }
+
+.popup-header {
+  background: var(--blue); color: #fff;
+  padding: 12px 14px; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.popup-header .material-icons-round { font-size: 18px; }
+
+.popup-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.popup-tab {
+  flex: 1; padding: 9px 0; font-size: 12px; font-weight: 500;
+  color: var(--muted); cursor: pointer; border: none; background: none;
+  border-bottom: 2px solid transparent; font-family: inherit;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.popup-tab .material-icons-round { font-size: 15px; }
+.popup-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+.tab-content { padding: 10px 12px; max-height: 420px; overflow-y: auto; }
+
+.search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.search-row input {
+  flex: 1; border: 1px solid var(--border); border-radius: 6px;
+  padding: 7px 10px; font-size: 12px; font-family: inherit;
+  color: var(--text); outline: none; background: var(--bg);
+}
+.search-row input:focus { border-color: var(--blue-lt); background: #fff; }
+
+.btn-primary {
+  background: var(--blue); color: #fff; border: none; border-radius: 6px;
+  padding: 7px 12px; font-size: 12px; font-weight: 500; font-family: inherit;
+  cursor: pointer; display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+}
+.btn-primary:hover { background: var(--blue-lt); }
+.btn-primary .material-icons-round { font-size: 15px; }
+
+.item-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 6px; border-radius: 7px; margin-bottom: 2px;
+}
+.item-row:hover { background: var(--bg); }
+.item-icon {
+  width: 28px; height: 28px; border-radius: 6px; background: var(--blue-bg);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.item-icon .material-icons-round { font-size: 15px; color: var(--blue); }
+.item-body { flex: 1; min-width: 0; }
+.item-title { font-size: 12px; font-weight: 500; }
+.item-desc { font-size: 11px; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-actions { display: flex; gap: 2px; align-items: center; }
+.icon-btn {
+  background: none; border: none; cursor: pointer; padding: 3px;
+  border-radius: 4px; display: flex; align-items: center; color: var(--muted2);
+}
+.icon-btn:hover { background: var(--border); color: var(--text); }
+.icon-btn .material-icons-round { font-size: 16px; }
+.icon-btn.star-on .material-icons-round { color: var(--gold); }
+.icon-btn.delete:hover { color: var(--red); }
+
+/* Form */
+.form-section { margin-top: 2px; }
+.form-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.form-group { margin-bottom: 10px; }
+.form-group label { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+.form-group input, .form-group textarea {
+  width: 100%; border: 1px solid var(--border); border-radius: 6px;
+  padding: 7px 10px; font-size: 12px; font-family: inherit;
+  color: var(--text); outline: none; background: var(--bg);
+}
+.form-group input:focus, .form-group textarea:focus { border-color: var(--blue-lt); background: #fff; }
+
+.service-search-results {
+  max-height: 120px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 6px;
+  margin-top: 4px; background: #fff;
+}
+.service-result {
+  padding: 6px 10px; font-size: 11px; cursor: pointer;
+  display: flex; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.service-result:last-child { border-bottom: none; }
+.service-result:hover { background: var(--blue-bg); }
+.service-result .code { color: var(--blue); font-weight: 600; margin-right: 8px; }
+
+.selected-codes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.code-chip {
+  display: flex; align-items: center; gap: 4px;
+  background: var(--blue-bg); border-radius: 4px;
+  padding: 2px 6px; font-size: 11px; color: var(--blue);
+}
+.code-chip button {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted2); font-size: 13px; line-height: 1; padding: 0;
+}
+.code-chip button:hover { color: var(--red); }
+
+.form-actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn-secondary {
+  flex: 1; border: 1px solid var(--border); background: none;
+  border-radius: 6px; padding: 7px; font-size: 12px; font-weight: 500;
+  font-family: inherit; cursor: pointer; color: var(--muted);
+}
+.btn-secondary:hover { background: var(--bg); }
+.btn-save { flex: 1; }
+
+.footer-row { border-top: 1px solid var(--border); padding: 8px 12px; display: flex; gap: 4px; }
+.btn-text {
+  background: none; border: none; font-family: inherit; font-size: 11px;
+  color: var(--muted); cursor: pointer; display: flex; align-items: center;
+  gap: 3px; padding: 4px 6px; border-radius: 5px;
+}
+.btn-text:hover { background: var(--bg); color: var(--text); }
+.btn-text .material-icons-round { font-size: 14px; }
+
+.empty-state { padding: 20px 12px; text-align: center; color: var(--muted2); font-size: 12px; }
+
+/* Med item in template builder */
+.med-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 7px 8px; background: var(--bg); border-radius: 6px; margin-bottom: 5px;
+}
+.med-item-body { flex: 1; min-width: 0; }
+.med-item-name { font-size: 12px; font-weight: 500; }
+.med-item-fields { display: flex; gap: 6px; margin-top: 4px; }
+.med-item-fields input {
+  border: 1px solid var(--border); border-radius: 5px;
+  padding: 4px 7px; font-size: 11px; font-family: inherit;
+  color: var(--text); outline: none; background: #fff;
+}
+.med-item-fields input:focus { border-color: var(--blue-lt); }
+.med-item-fields input[type="number"] { width: 54px; }
+.med-item-fields input[placeholder="Instructions"] { flex: 1; }

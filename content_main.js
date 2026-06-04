@@ -4,6 +4,23 @@
 (function () {
   'use strict';
 
+  // ─── Fonts ────────────────────────────────────────────────────────────────────
+  (function injectFonts() {
+    const ids = ['vuf-font-inter', 'vuf-font-icons'];
+    const hrefs = [
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap',
+      'https://fonts.googleapis.com/icon?family=Material+Icons+Round'
+    ];
+    ids.forEach((id, i) => {
+      if (document.getElementById(id)) return;
+      const link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.href = hrefs[i];
+      document.head.appendChild(link);
+    });
+  })();
+
   // ─── State ────────────────────────────────────────────────────────────────────
   let panelOpen = false;
   let currentMode = 'labs'; // 'labs' | 'rx'

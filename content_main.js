@@ -159,18 +159,205 @@
     panel.appendChild(footer);
   }
 
-  // ─── Placeholder render functions (filled in Tasks 5–7) ──────────────────────
+  // ─── Labs Panel ───────────────────────────────────────────────────────────────
   function renderLabsPanel(panel) {
-    const h = document.createElement('div');
-    h.className = 'vuf-panel-header';
-    h.innerHTML = '<span>Lab Sets</span><button onclick=""><span class="material-icons-round">close</span></button>';
-    h.querySelector('button').addEventListener('click', closePanel);
-    panel.appendChild(h);
-    const msg = document.createElement('div');
-    msg.className = 'vuf-empty';
-    msg.textContent = 'Labs panel — coming in Task 5';
-    panel.appendChild(msg);
+    // Header
+    const header = document.createElement('div');
+    header.className = 'vuf-panel-header';
+    header.innerHTML = '<span>Lab Sets</span>';
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '<span class="material-icons-round">close</span>';
+    closeBtn.addEventListener('click', closePanel);
+    header.appendChild(closeBtn);
+    panel.appendChild(header);
+
+    // Check dialog is open
+    if (!isServicesDialog()) {
+      const msg = document.createElement('div');
+      msg.className = 'vuf-empty';
+      msg.innerHTML = 'Open the <strong>SERVICE</strong> dialog first, then apply a lab set.';
+      panel.appendChild(msg);
+      buildPanelFooter(panel);
+      return;
+    }
+
+    if (store.labSets.length === 0) {
+      const msg = document.createElement('div');
+      msg.className = 'vuf-empty';
+      msg.textContent = 'No lab sets saved. Use the extension popup to create sets.';
+      panel.appendChild(msg);
+      buildPanelFooter(panel);
+      return;
+    }
+
+    // Search
+    const searchWrap = document.createElement('div');
+    searchWrap.className = 'vuf-search';
+    const searchInput = document.createElement('input');
+    searchInput.placeholder = 'Search lab sets…';
+    searchWrap.appendChild(searchInput);
+    panel.appendChild(searchWrap);
+
+    // List
+    const list = document.createElement('div');
+    list.className = 'vuf-list';
+    panel.appendChild(list);
+
+    const sorted = [...store.labSets].sort((a, b) => {
+      if (a.starred && !b.starred) return -1;
+      if (!a.starred && b.starred) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    function renderList(query) {
+      list.innerHTML = '';
+      const filtered = query
+        ? sorted.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
+        : sorted;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="vuf-empty">No sets match.</div>';
+        return;
+      }
+
+      filtered.forEach(set => {
+        const item = document.createElement('div');
+        item.className = 'vuf-item';
+
+        const star = document.createElement('span');
+        star.className = 'vuf-star' + (set.starred ? '' : ' off');
+        star.innerHTML = '<span class="material-icons-round">star</span>';
+
+        const info = document.createElement('div');
+        info.className = 'vuf-item-info';
+        info.innerHTML = `
+          <div class="vuf-item-name">${escHtml(set.name)}</div>
+          <div class="vuf-item-sub">${set.codes.length} test${set.codes.length !== 1 ? 's' : ''}</div>
+        `;
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'vuf-btn-apply';
+        applyBtn.textContent = 'Apply';
+
+        const statusEl = document.createElement('div');
+        statusEl.className = 'vuf-status info';
+
+        applyBtn.addEventListener('click', async () => {
+          applyBtn.disabled = true;
+          applyBtn.textContent = '…';
+          statusEl.textContent = 'Fetching…';
+          statusEl.className = 'vuf-status info';
+          await applyLabSet(set, applyBtn, statusEl);
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'Apply';
+        });
+
+        item.appendChild(star);
+        item.appendChild(info);
+        item.appendChild(applyBtn);
+
+        const wrap = document.createElement('div');
+        wrap.style.padding = '0 2px';
+        wrap.appendChild(item);
+        wrap.appendChild(statusEl);
+        list.appendChild(wrap);
+      });
+    }
+
+    renderList('');
+    searchInput.addEventListener('input', () => renderList(searchInput.value.trim()));
+
     buildPanelFooter(panel);
+  }
+
+  async function applyLabSet(set, btn, statusEl) {
+    const dialog = getDialog();
+    if (!dialog) { showStatus(statusEl, 'err', 'Dialog closed.'); return; }
+
+    let scope;
+    try { scope = angular.element(dialog).scope(); } catch (e) {}
+    if (!scope || !scope.ctrl) { showStatus(statusEl, 'err', 'Could not access dialog scope.'); return; }
+
+    const $http = getAngularHttp();
+    if (!$http) { showStatus(statusEl, 'err', 'AngularJS not available.'); return; }
+
+    const diagnosisId = getFirstDiagnosisId(scope);
+    if (!diagnosisId) { showStatus(statusEl, 'err', 'Add a diagnosis to the episode first.'); return; }
+
+    const results = await Promise.all(
+      set.codes.map(code => fetchService($http, code).then(r => ({ code, result: r })))
+    );
+
+    const found = results.filter(r => r.result).map(r => r.result);
+    const missing = results.filter(r => !r.result).map(r => r.code);
+
+    if (found.length === 0) {
+      showStatus(statusEl, 'err', `No services matched: ${missing.join(', ')}`);
+      return;
+    }
+
+    ensureDiagnosisChecked();
+
+    const ctrl = scope.ctrl;
+    if (!Array.isArray(ctrl.episodeServices)) ctrl.episodeServices = [];
+    const existing = new Set(ctrl.episodeServices.map(s => s.attributes?.code).filter(Boolean));
+
+    const skipped = [];
+    found.forEach(svc => {
+      const code = svc.attributes?.code;
+      if (existing.has(code)) { skipped.push(code); return; }
+      ctrl.episodeServices.push({ ...svc, diagnosis: diagnosisId, quantity: 1, remarks: null });
+    });
+
+    try { scope.$apply(); } catch (e) {}
+
+    const added = found.length - skipped.length;
+    let msg = `${added} added`;
+    if (skipped.length) msg += `, ${skipped.length} already in list`;
+    if (missing.length) msg += `, not found: ${missing.join(', ')}`;
+    showStatus(statusEl, missing.length ? 'warn' : 'ok', msg);
+    if (!missing.length && !skipped.length) setTimeout(closePanel, 1400);
+  }
+
+  function fetchService($http, code) {
+    return $http.get('/api/services', { params: {
+      'filter[query]': code, 'filter[is_active]': 'true',
+      'filter[category]': '-\\0,4000', 'filter[code]': '-ADM001',
+      'include': 'service-professions'
+    }})
+    .then(r => (r.data?.data || []).find(s => s.attributes?.code === code) || null)
+    .catch(() => null);
+  }
+
+  function getFirstDiagnosisId(scope) {
+    let s = scope;
+    while (s) {
+      if (s.episode?.diagnoses?.length) return String(s.episode.diagnoses[0].id);
+      if (Array.isArray(s.diagnoses) && s.diagnoses.length) return String(s.diagnoses[0].id);
+      s = s.$parent;
+    }
+    const dialog = getDialog();
+    if (!dialog) return null;
+    for (const row of dialog.querySelectorAll('.ng-scope')) {
+      try {
+        const rs = angular.element(row).scope();
+        if (rs?.item?.id) return String(rs.item.id);
+        if (rs?.diagnosis?.id) return String(rs.diagnosis.id);
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function ensureDiagnosisChecked() {
+    const dialog = getDialog();
+    if (!dialog) return;
+    if (dialog.querySelector('md-checkbox.md-checked, input[type="checkbox"]:checked')) return;
+    dialog.querySelector('md-checkbox, input[type="checkbox"]')?.click();
+  }
+
+  function showStatus(el, type, msg) {
+    el.className = 'vuf-status ' + type;
+    el.textContent = msg;
   }
 
   function renderRxPanel(panel) {

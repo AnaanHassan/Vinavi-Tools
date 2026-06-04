@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Renal Function Panel",
+    "codes": ["L0033", "L0035", "L0055", "L0056", "L0057"]
+  },
+  {
+    "name": "Liver Function Tests (LFT)",
+    "codes": ["L0040", "L0041", "L0042", "L0043", "L0044", "L0045", "L0046", "L0053"]
+  },
+  {
+    "name": "Lipid Profile",
+    "codes": ["L0187", "L0051", "L0052", "L0286"]
+  },
+  {
+    "name": "Thyroid Function Tests",
+    "codes": ["L0140", "L0141", "L0142"]
+  },
+  {
+    "name": "Diabetes Panel",
+    "codes": ["L0028", "L0027", "L0103"]
+  },
+  {
+    "name": "Electrolytes",
+    "codes": ["L0055", "L0056", "L0057", "L0038", "L0058"]
+  },
+  {
+    "name": "Inflammatory Markers",
+    "codes": ["L0007", "L0088", "L0036"]
+  },
+  {
+    "name": "Coagulation Panel",
+    "codes": ["L0094", "L0102"]
+  },
+  {
+    "name": "Iron Studies",
+    "codes": ["L0065", "L0093", "L0105"]
+  },
+  {
+    "name": "Cardiac Markers",
+    "codes": ["L0116", "L0382", "L0106", "L0376"]
+  }
+]

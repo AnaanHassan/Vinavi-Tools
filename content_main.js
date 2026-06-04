@@ -795,9 +795,127 @@
     loadPage();
   }
 
-  function loadEpisodeDetail(ep, pane, $http) {
+  async function loadEpisodeDetail(ep, pane, $http) {
     pane.innerHTML = '<div class="vuf-loading">Loading…</div>';
-    // Full implementation in Task 9
+
+    try {
+      // Fetch diagnoses, prescriptions, and notes in parallel
+      const [dxResp, rxResp, notesResp] = await Promise.all([
+        $http.get('/api/diagnoses', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
+        $http.get('/api/prescriptions', { params: {
+          'filter[episode_id]': ep.id,
+          'include': 'prescription-items,prescription-items.medicine'
+        }}).catch(() => null),
+        $http.get('/api/episode-notes', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
+      ]);
+
+      // NOTE: If any of these return 0 results, inspect the Network tab while
+      // navigating to the episode normally. Look for the real filter param names.
+      // Common alternatives: filter[episodeId], filter[episode], filter[memo_number]
+
+      const diagnoses = dxResp?.data?.data || [];
+      const prescriptions = rxResp ? parsePrescriptions(rxResp?.data || { data: [], included: [] }) : [];
+      const notes = notesResp?.data?.data || [];
+
+      pane.innerHTML = '';
+
+      // Meta strip
+      const meta = document.createElement('div');
+      meta.className = 'vuf-detail-meta';
+      meta.innerHTML = `
+        <div>
+          <div class="field-label">Professional</div>
+          <div class="field-value">${escHtml(ep.doctor)}</div>
+        </div>
+        <div>
+          <div class="field-label">Hospital</div>
+          <div class="field-value">${escHtml(ep.hospital)}</div>
+        </div>
+        <div>
+          <div class="field-label">Visited</div>
+          <div class="field-value">${escHtml(ep.date.substring(0, 10))}</div>
+        </div>
+      `;
+      pane.appendChild(meta);
+
+      // 1. Diagnoses
+      appendDetailSection(pane, 'diagnosis', 'Diagnosis',
+        diagnoses.length === 0
+          ? '<div class="vuf-detail-empty">None recorded</div>'
+          : '<div class="vuf-dx-chips">' +
+            diagnoses.map(d => `
+              <div class="vuf-dx-chip">
+                <span class="code">${escHtml(d.attributes?.code || '')}</span>
+                <span>${escHtml(d.attributes?.description || d.attributes?.name || '')}</span>
+              </div>`).join('') +
+            '</div>'
+      );
+
+      // 2. Complaints
+      const complaints = notes.filter(n => (n.attributes?.note_type || n.attributes?.type || '').toLowerCase().includes('complain'));
+      const complaintText = complaints.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
+      appendDetailSection(pane, 'chat_bubble_outline', 'Complaints',
+        complaintText
+          ? `<div class="vuf-note-block">${escHtml(complaintText)}</div>`
+          : '<div class="vuf-detail-empty">None recorded</div>'
+      );
+
+      // 3. Examination (clinical details)
+      const clinical = notes.filter(n => {
+        const t = (n.attributes?.note_type || n.attributes?.type || '').toLowerCase();
+        return t.includes('clinical') || t.includes('examination') || t.includes('finding');
+      });
+      const clinicalText = clinical.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
+      appendDetailSection(pane, 'content_paste_search', 'Examination',
+        clinicalText
+          ? `<div class="vuf-note-block">${escHtml(clinicalText)}</div>`
+          : '<div class="vuf-detail-empty">None recorded</div>'
+      );
+
+      // 4. Advice
+      const advice = notes.filter(n => (n.attributes?.note_type || n.attributes?.type || '').toLowerCase().includes('advice'));
+      const adviceText = advice.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
+      appendDetailSection(pane, 'tips_and_updates', 'Advice',
+        adviceText
+          ? `<div class="vuf-note-block">${escHtml(adviceText)}</div>`
+          : '<div class="vuf-detail-empty">None recorded</div>'
+      );
+
+      // 5. Prescriptions
+      const allMeds = prescriptions.flatMap(rx => rx.medicines);
+      appendDetailSection(pane, 'medication', 'Prescriptions',
+        allMeds.length === 0
+          ? '<div class="vuf-detail-empty">None recorded</div>'
+          : `<div class="vuf-rx-table-wrap">
+              <table class="vuf-rx-table">
+                ${allMeds.map(m => {
+                  const a = m.medicineObj?.attributes || {};
+                  const name = `${a.name || '?'}${a.strength ? ' ' + a.strength : ''}`;
+                  return `<tr>
+                    <td class="med">${escHtml(name)}</td>
+                    <td class="qty">Qty ${m.quantity}</td>
+                    <td class="instr">${escHtml(m.instructions)}</td>
+                  </tr>`;
+                }).join('')}
+              </table>
+            </div>`
+      );
+
+    } catch (e) {
+      pane.innerHTML = '<div class="vuf-empty">Error loading episode detail.</div>';
+    }
+  }
+
+  function appendDetailSection(pane, icon, title, contentHtml) {
+    const section = document.createElement('div');
+    section.className = 'vuf-detail-section';
+    section.innerHTML = `
+      <div class="vuf-detail-title">
+        <span class="material-icons-round">${icon}</span> ${title}
+      </div>
+      ${contentHtml}
+    `;
+    pane.appendChild(section);
   }
 
   // ─── Outside-click to close panel ────────────────────────────────────────────

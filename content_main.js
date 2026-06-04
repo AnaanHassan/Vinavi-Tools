@@ -705,16 +705,12 @@
       if (loading || exhausted) return;
       loading = true;
       try {
-        const resp = await $http.get('/api/episodes', { params: {
-          'filter[patient_id]': patientId,
+        const resp = await $http.get(`/api/patients/${patientId}/episodes`, { params: {
           'page[number]': page,
           'page[size]': 25,
           'sort': '-created_at'
         }});
 
-        // NOTE: If this endpoint returns 0 results, check the network tab for the
-        // correct filter param name — it may be filter[episode_patient_id] or
-        // filter[patient] depending on the API version.
         const episodes = resp.data?.data || [];
         const included = resp.data?.included || [];
 
@@ -801,17 +797,12 @@
     try {
       // Fetch diagnoses, prescriptions, and notes in parallel
       const [dxResp, rxResp, notesResp] = await Promise.all([
-        $http.get('/api/diagnoses', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
-        $http.get('/api/prescriptions', { params: {
-          'filter[episode_id]': ep.id,
+        $http.get(`/api/episodes/${ep.id}/diagnoses`).catch(() => null),
+        $http.get(`/api/episodes/${ep.id}/prescriptions`, { params: {
           'include': 'prescription-items,prescription-items.medicine'
         }}).catch(() => null),
-        $http.get('/api/episode-notes', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
+        $http.get(`/api/episodes/${ep.id}/episode-notes`).catch(() => null),
       ]);
-
-      // NOTE: If any of these return 0 results, inspect the Network tab while
-      // navigating to the episode normally. Look for the real filter param names.
-      // Common alternatives: filter[episodeId], filter[episode], filter[memo_number]
 
       const diagnoses = dxResp?.data?.data || [];
       const prescriptions = rxResp ? parsePrescriptions(rxResp?.data || { data: [], included: [] }) : [];

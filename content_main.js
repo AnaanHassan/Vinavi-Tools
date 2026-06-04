@@ -893,7 +893,7 @@
                   const name = `${a.name || '?'}${a.strength ? ' ' + a.strength : ''}`;
                   return `<tr>
                     <td class="med">${escHtml(name)}</td>
-                    <td class="qty">Qty ${m.quantity}</td>
+                    <td class="qty">Qty ${escHtml(String(m.quantity))}</td>
                     <td class="instr">${escHtml(m.instructions)}</td>
                   </tr>`;
                 }).join('')}

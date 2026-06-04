@@ -28,6 +28,7 @@ seedDefaults();
 
 window.addEventListener('message', async e => {
   if (!e.data || e.data.vufFrom !== 'main') return;
+  if (e.source !== window) return; // reject cross-frame messages
   if (!storageAvailable()) return;
 
   try {

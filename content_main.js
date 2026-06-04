@@ -632,12 +632,172 @@
 
   function openHistory() {
     closePanel();
-    // History overlay — Task 8–9
+    if (document.getElementById('vuf-history')) return;
+
+    const patientId = getPatientId();
+    const $http = getAngularHttp();
+
     const overlay = document.createElement('div');
     overlay.id = 'vuf-history';
-    overlay.innerHTML = '<div class="vuf-history-modal"><div class="vuf-loading">History coming in Task 8</div></div>';
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+
+    const modal = document.createElement('div');
+    modal.className = 'vuf-history-modal';
+
+    // Header (patient info filled once loaded)
+    const header = document.createElement('div');
+    header.className = 'vuf-history-header';
+    header.innerHTML = `
+      <div>
+        <div class="patient-name">Loading…</div>
+        <div class="patient-meta"></div>
+      </div>
+    `;
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '<span class="material-icons-round">close</span>';
+    closeBtn.addEventListener('click', () => overlay.remove());
+    header.appendChild(closeBtn);
+    modal.appendChild(header);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'vuf-history-body';
+
+    // Left pane
+    const listPane = document.createElement('div');
+    listPane.className = 'vuf-ep-list-pane';
+
+    const filterWrap = document.createElement('div');
+    filterWrap.className = 'vuf-ep-filter';
+    const filterInput = document.createElement('input');
+    filterInput.placeholder = 'Doctor or hospital…';
+    filterWrap.appendChild(filterInput);
+    listPane.appendChild(filterWrap);
+
+    const epList = document.createElement('div');
+    epList.className = 'vuf-ep-list';
+    epList.innerHTML = '<div class="vuf-loading">Loading…</div>';
+    listPane.appendChild(epList);
+
+    // Right pane
+    const detailPane = document.createElement('div');
+    detailPane.className = 'vuf-ep-detail';
+    detailPane.innerHTML = '<div class="vuf-detail-empty" style="padding:20px">Select a consultation to view details.</div>';
+
+    body.appendChild(listPane);
+    body.appendChild(detailPane);
+    modal.appendChild(body);
+    overlay.appendChild(modal);
     document.body.appendChild(overlay);
+
+    // Load episodes
+    if (!patientId || !$http) {
+      epList.innerHTML = '<div class="vuf-empty">Could not detect patient context.</div>';
+      return;
+    }
+
+    let allEpisodes = [];
+    let page = 1;
+    let loading = false;
+    let exhausted = false;
+
+    async function loadPage() {
+      if (loading || exhausted) return;
+      loading = true;
+      try {
+        const resp = await $http.get('/api/episodes', { params: {
+          'filter[patient_id]': patientId,
+          'page[number]': page,
+          'page[size]': 25,
+          'sort': '-created_at'
+        }});
+
+        // NOTE: If this endpoint returns 0 results, check the network tab for the
+        // correct filter param name — it may be filter[episode_patient_id] or
+        // filter[patient] depending on the API version.
+        const episodes = resp.data?.data || [];
+        const included = resp.data?.included || [];
+
+        episodes.forEach(ep => {
+          // Inline professional/service-provider from included
+          const profId = ep.relationships?.professional?.data?.id;
+          const spId = ep.relationships?.['service-provider']?.data?.id;
+          const prof = included.find(i => i.id === profId);
+          const sp = included.find(i => i.id === spId);
+          allEpisodes.push({
+            id: ep.id,
+            date: ep.attributes?.created_at?.substring(0, 16).replace('T', ' ') || '',
+            doctor: prof?.attributes?.name || ep.attributes?.professional_name || 'Unknown',
+            hospital: sp?.attributes?.name || ep.attributes?.service_provider_name || '',
+          });
+        });
+
+        if (episodes.length < 25) exhausted = true;
+        else page++;
+
+        // Update header count
+        header.querySelector('.patient-name').textContent = 'Consultation History';
+        header.querySelector('.patient-meta').textContent = `Patient ${patientId} · ${allEpisodes.length}${exhausted ? '' : '+'} consultations`;
+
+        renderEpisodeList(allEpisodes, filterInput.value);
+      } catch (e) {
+        epList.innerHTML = '<div class="vuf-empty">Failed to load episodes. Check network tab for correct API params.</div>';
+      }
+      loading = false;
+    }
+
+    function renderEpisodeList(episodes, query) {
+      const filtered = query
+        ? episodes.filter(ep =>
+            ep.doctor.toLowerCase().includes(query.toLowerCase()) ||
+            ep.hospital.toLowerCase().includes(query.toLowerCase()))
+        : episodes;
+
+      epList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        epList.innerHTML = '<div class="vuf-empty">No results.</div>';
+        return;
+      }
+
+      filtered.forEach(ep => {
+        const row = document.createElement('div');
+        row.className = 'vuf-ep-row';
+        row.dataset.epId = ep.id;
+        row.innerHTML = `
+          <div class="ep-date">${escHtml(ep.date)}</div>
+          <div class="ep-doctor">${escHtml(ep.doctor)}</div>
+          <div class="ep-hosp">${escHtml(ep.hospital)}</div>
+        `;
+        row.addEventListener('click', () => {
+          epList.querySelectorAll('.vuf-ep-row').forEach(r => r.classList.remove('active'));
+          row.classList.add('active');
+          loadEpisodeDetail(ep, detailPane, $http);
+        });
+        epList.appendChild(row);
+      });
+
+      if (!exhausted) {
+        const more = document.createElement('div');
+        more.className = 'vuf-ep-more';
+        more.textContent = 'Scroll for more…';
+        epList.appendChild(more);
+      }
+    }
+
+    filterInput.addEventListener('input', () => renderEpisodeList(allEpisodes, filterInput.value));
+
+    // Infinite scroll
+    epList.addEventListener('scroll', () => {
+      if (epList.scrollTop + epList.clientHeight >= epList.scrollHeight - 40) loadPage();
+    });
+
+    loadPage();
+  }
+
+  function loadEpisodeDetail(ep, pane, $http) {
+    pane.innerHTML = '<div class="vuf-loading">Loading…</div>';
+    // Full implementation in Task 9
   }
 
   // ─── Outside-click to close panel ────────────────────────────────────────────

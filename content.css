@@ -396,12 +396,12 @@
   .vuf-sub-tab.active { color: #90caf9; border-bottom-color: #90caf9; }
   .vuf-item { background: #2e3650; border-color: var(--border); }
   .vuf-item:hover { background: #374151; }
-  .vuf-panel-search input { background: #2e3650; border-color: var(--border); color: var(--text); }
+  .vuf-search input { background: #2e3650; border-color: var(--border); color: var(--text); }
   .vuf-panel-footer { border-color: var(--border); background: var(--bg); }
-  .vuf-foot-tab { color: var(--muted); }
-  .vuf-foot-tab.active { color: #90caf9; }
-  .vuf-foot-btn { color: var(--muted); border-color: var(--border); background: var(--bg); }
-  .vuf-foot-btn:hover { background: #2e3650; }
+  .vuf-mode-tab { color: var(--muted); }
+  .vuf-mode-tab.active { color: #90caf9; }
+  .vuf-btn-history { color: var(--muted); border-color: var(--border); background: var(--bg); }
+  .vuf-btn-history:hover { background: #2e3650; }
 
   /* History overlay */
   #vuf-history { background: rgba(0,0,0,0.7); }
@@ -416,5 +416,5 @@
   .vuf-rx-table-wrap { background: #2e3650; }
   .vuf-rx-table tr { border-color: var(--border); }
   .vuf-status.info { background: #1e3a5f; color: #90caf9; }
-  .vuf-status.error { background: #3b1f1f; color: #f87171; }
+  .vuf-status.err { background: #3b1f1f; color: #f87171; }
 }

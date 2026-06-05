@@ -143,3 +143,45 @@ body { font-family: 'Inter', sans-serif; width: 340px; min-height: 200px; backgr
 .med-item-fields input:focus { border-color: var(--blue-lt); }
 .med-item-fields input[type="number"] { width: 54px; }
 .med-item-fields input[placeholder="Instructions"] { flex: 1; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --blue-bg: #1e3a5f;
+    --white:   #262d3f;
+    --bg:      #1e2230;
+    --border:  #374151;
+    --text:    #e2e8f0;
+    --muted:   #94a3b8;
+    --muted2:  #64748b;
+  }
+
+  body { background: var(--bg); color: var(--text); }
+
+  .popup-tab { color: var(--muted); }
+  .popup-tab.active { color: #90caf9; border-bottom-color: #90caf9; }
+
+  .search-row input,
+  .form-group input,
+  .form-group textarea,
+  #rx-med-search { background: #2e3650; border-color: var(--border); color: var(--text); }
+
+  .item-row { background: #2e3650; border-color: var(--border); }
+  .item-row:hover { background: #374151; }
+
+  .service-search-results { background: #2e3650; border-color: var(--border); }
+  .service-result-item:hover { background: #374151; }
+
+  .chip { background: #1e3a5f; color: #90caf9; }
+  .chip .chip-remove { color: #90caf9; }
+
+  .med-item { background: #2e3650; border-color: var(--border); }
+  .med-item input { background: #1e2230; border-color: var(--border); color: var(--text); }
+
+  .empty-state { color: var(--muted); }
+  .footer-row { border-color: var(--border); }
+  .btn-text { color: var(--muted); }
+  .btn-text:hover { background: #2e3650; }
+
+  .form-section { background: var(--bg); }
+  .form-group label { color: var(--muted); }
+}

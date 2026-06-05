@@ -478,7 +478,7 @@
 
       try {
         const episodesResp = await $http.get(`/api/patients/${patientId}/episodes`, {
-          params: { 'page[size]': PAGE_SIZE, 'page[number]': page }
+          params: { 'page[size]': PAGE_SIZE, 'page[number]': page, 'sort': '-visited_on' }
         });
         const episodes = episodesResp.data?.data || [];
         const hasMore = episodes.length === PAGE_SIZE;
@@ -498,7 +498,8 @@
           )
         );
 
-        const prescriptions = parsePrescriptions(epResponses.filter(Boolean));
+        const prescriptions = parsePrescriptions(epResponses.filter(Boolean))
+          .sort((a, b) => b.date.localeCompare(a.date));
 
         // Clear spinner on first load; remove old load-more btn on subsequent loads
         if (page === 1) {

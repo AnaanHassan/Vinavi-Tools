@@ -4,10 +4,10 @@
 
 /* ── Light mode tokens ── */
 :root {
-  --blue:     #2563eb;
-  --blue-lt:  #3b82f6;
-  --blue-bg:  #eff6ff;
-  --blue-text:#1d4ed8;
+  --blue:     #c9171c;
+  --blue-lt:  #e02020;
+  --blue-bg:  #fef2f2;
+  --blue-text:#a01218;
   --white:    #ffffff;
   --bg:       #f8fafc;
   --surface:  #ffffff;
@@ -117,7 +117,7 @@ body {
 .search-row input::placeholder { color: var(--muted2); }
 .search-row input:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  box-shadow: 0 0 0 3px rgba(201,23,28,0.12);
 }
 
 /* ── Primary button ── */
@@ -231,7 +231,7 @@ body {
 .form-group input:focus,
 .form-group textarea:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  box-shadow: 0 0 0 3px rgba(201,23,28,0.12);
 }
 .form-group textarea { resize: vertical; min-height: 64px; }
 
@@ -266,7 +266,7 @@ body {
   align-items: center;
   gap: 4px;
   background: var(--blue-bg);
-  border: 1px solid #bfdbfe;
+  border: 1px solid #fecaca;
   border-radius: 6px;
   padding: 3px 8px;
   font-size: 11.5px;
@@ -379,8 +379,8 @@ body {
 /* Dark vars mixin — applied via two selectors below */
 @media (prefers-color-scheme: dark) {
   html:not(.theme-light) {
-    --blue:     #3b82f6; --blue-lt:  #60a5fa; --blue-bg:  #1e3a5f;
-    --blue-text:#93c5fd; --white:    #1e293b; --bg:       #0f172a;
+    --blue:     #e02020; --blue-lt:  #f87171; --blue-bg:  #3b0a0b;
+    --blue-text:#fca5a5; --white:    #1e293b; --bg:       #0f172a;
     --surface:  #1e293b; --border:   #334155; --border-lt:#1e293b;
     --text:     #f1f5f9; --text-sec: #cbd5e1; --muted:    #94a3b8;
     --muted2:   #64748b; --gold:     #fbbf24; --red:      #f87171;
@@ -389,8 +389,8 @@ body {
 }
 
 html.theme-dark {
-  --blue:     #3b82f6; --blue-lt:  #60a5fa; --blue-bg:  #1e3a5f;
-  --blue-text:#93c5fd; --white:    #1e293b; --bg:       #0f172a;
+  --blue:     #e02020; --blue-lt:  #f87171; --blue-bg:  #3b0a0b;
+  --blue-text:#fca5a5; --white:    #1e293b; --bg:       #0f172a;
   --surface:  #1e293b; --border:   #334155; --border-lt:#1e293b;
   --text:     #f1f5f9; --text-sec: #cbd5e1; --muted:    #94a3b8;
   --muted2:   #64748b; --gold:     #fbbf24; --red:      #f87171;
@@ -424,7 +424,7 @@ html.theme-dark .popup-tab.active { color: var(--blue-lt); border-bottom-color: 
   html:not(.theme-light) .search-row input:focus,
   html:not(.theme-light) .form-group input:focus,
   html:not(.theme-light) .form-group textarea:focus {
-    border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    border-color: var(--blue); box-shadow: 0 0 0 3px rgba(201,23,28,0.2);
   }
 }
 html.theme-dark .search-row input,
@@ -436,41 +436,41 @@ html.theme-dark #rx-med-search {
 html.theme-dark .search-row input:focus,
 html.theme-dark .form-group input:focus,
 html.theme-dark .form-group textarea:focus {
-  border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+  border-color: var(--blue); box-shadow: 0 0 0 3px rgba(201,23,28,0.2);
 }
 
 /* Item rows */
 @media (prefers-color-scheme: dark) {
   html:not(.theme-light) .item-row { background: var(--surface); border-color: var(--border); }
   html:not(.theme-light) .item-row:hover { background: #263348; border-color: #4b5563; }
-  html:not(.theme-light) .item-icon { background: rgba(59,130,246,0.15); }
+  html:not(.theme-light) .item-icon { background: rgba(201,23,28,0.15); }
   html:not(.theme-light) .item-icon .material-icons-round { color: var(--blue-lt); }
 }
 html.theme-dark .item-row { background: var(--surface); border-color: var(--border); }
 html.theme-dark .item-row:hover { background: #263348; border-color: #4b5563; }
-html.theme-dark .item-icon { background: rgba(59,130,246,0.15); }
+html.theme-dark .item-icon { background: rgba(201,23,28,0.15); }
 html.theme-dark .item-icon .material-icons-round { color: var(--blue-lt); }
 
 /* Service search */
 @media (prefers-color-scheme: dark) {
   html:not(.theme-light) .service-search-results { background: var(--surface); border-color: var(--border); }
   html:not(.theme-light) .service-result { border-color: var(--border-lt); }
-  html:not(.theme-light) .service-result:hover { background: rgba(59,130,246,0.1); }
+  html:not(.theme-light) .service-result:hover { background: rgba(201,23,28,0.1); }
   html:not(.theme-light) .service-result .code { color: var(--blue-lt); }
 }
 html.theme-dark .service-search-results { background: var(--surface); border-color: var(--border); }
 html.theme-dark .service-result { border-color: var(--border-lt); }
-html.theme-dark .service-result:hover { background: rgba(59,130,246,0.1); }
+html.theme-dark .service-result:hover { background: rgba(201,23,28,0.1); }
 html.theme-dark .service-result .code { color: var(--blue-lt); }
 
 /* Chips */
 @media (prefers-color-scheme: dark) {
   html:not(.theme-light) .code-chip {
-    background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: var(--blue-lt);
+    background: rgba(201,23,28,0.15); border-color: rgba(201,23,28,0.3); color: var(--blue-lt);
   }
 }
 html.theme-dark .code-chip {
-  background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: var(--blue-lt);
+  background: rgba(201,23,28,0.15); border-color: rgba(201,23,28,0.3); color: var(--blue-lt);
 }
 
 /* Med items */

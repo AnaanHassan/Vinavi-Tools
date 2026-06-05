@@ -169,10 +169,10 @@ body { font-family: 'Inter', sans-serif; width: 340px; min-height: 200px; backgr
   .item-row:hover { background: #374151; }
 
   .service-search-results { background: #2e3650; border-color: var(--border); }
-  .service-result-item:hover { background: #374151; }
+  .service-result:hover { background: #374151; }
 
-  .chip { background: #1e3a5f; color: #90caf9; }
-  .chip .chip-remove { color: #90caf9; }
+  .code-chip { background: #1e3a5f; color: #90caf9; }
+  .code-chip button { color: #90caf9; }
 
   .med-item { background: #2e3650; border-color: var(--border); }
   .med-item input { background: #1e2230; border-color: var(--border); color: var(--text); }

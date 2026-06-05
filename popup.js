@@ -337,6 +337,9 @@ function renderRxTemplatesList() {
           <button class="icon-btn star-btn ${tpl.starred ? 'star-on' : ''}" data-id="${tpl.id}" title="Star">
             <span class="material-icons-round">star</span>
           </button>
+          <button class="icon-btn export-single-btn" data-id="${tpl.id}" title="Export">
+            <span class="material-icons-round">download</span>
+          </button>
           <button class="icon-btn edit-btn" data-id="${tpl.id}" title="Edit">
             <span class="material-icons-round">edit</span>
           </button>
@@ -346,6 +349,7 @@ function renderRxTemplatesList() {
         </div>
       `;
       itemRow.querySelector('.star-btn').addEventListener('click', () => toggleRxStar(tpl.id));
+      itemRow.querySelector('.export-single-btn').addEventListener('click', () => exportSingleRxTemplate(tpl.id));
       itemRow.querySelector('.edit-btn').addEventListener('click', () => renderRxTemplateForm(tpl));
       itemRow.querySelector('.delete-btn').addEventListener('click', () => deleteRxTemplate(tpl.id));
       listEl.appendChild(itemRow);
@@ -528,6 +532,16 @@ function exportRxTemplates() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'vuf-rx-templates.json';
+  a.click();
+}
+
+function exportSingleRxTemplate(id) {
+  const tpl = rxTemplates.find(t => t.id === id);
+  if (!tpl) return;
+  const blob = new Blob([JSON.stringify([tpl], null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vuf-rx-${tpl.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`;
   a.click();
 }
 

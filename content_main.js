@@ -740,8 +740,7 @@
         const resp = await $http.get(`/api/patients/${patientId}/episodes`, { params: {
           'page[number]': page,
           'page[size]': 25,
-          'sort': '-created_at',
-          'include': 'professional,service-provider'
+          'sort': '-created_at'
         }});
 
         const episodes = resp.data?.data || [];
@@ -753,11 +752,12 @@
           const spId = ep.relationships?.['service-provider']?.data?.id;
           const prof = included.find(i => i.id === profId);
           const sp = included.find(i => i.id === spId);
+          const a = ep.attributes || {};
           allEpisodes.push({
             id: ep.id,
-            date: ep.attributes?.created_at?.substring(0, 16).replace('T', ' ') || '',
-            doctor: prof?.attributes?.name || ep.attributes?.professional_name || 'Unknown',
-            hospital: sp?.attributes?.name || ep.attributes?.service_provider_name || '',
+            date: (a.created_at || a.start_time || '').substring(0, 16).replace('T', ' '),
+            doctor: prof?.attributes?.name || a.professional_name || a.doctor_name || a.professional || '',
+            hospital: sp?.attributes?.name || a.service_provider_name || a.hospital_name || a.service_provider || '',
           });
         });
 

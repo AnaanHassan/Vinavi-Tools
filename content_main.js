@@ -501,9 +501,14 @@
 
         const info = document.createElement('div');
         info.className = 'vuf-item-info';
+        const medPreview = rx.medicines.map(m => {
+          const name = m.medicineObj?.attributes?.name || '';
+          const strength = m.medicineObj?.attributes?.strength || '';
+          return (name + (strength ? ' ' + strength : '')).trim();
+        }).filter(Boolean).join(', ');
         info.innerHTML = `
-          <div class="vuf-item-name">${escHtml(rx.number)}</div>
-          <div class="vuf-item-sub">${escHtml(rx.date)} · ${rx.medicines.length} medicine${rx.medicines.length !== 1 ? 's' : ''}</div>
+          <div class="vuf-item-name">${escHtml(rx.date)}</div>
+          <div class="vuf-item-sub" style="white-space:normal;line-height:1.4">${escHtml(medPreview)}</div>
         `;
 
         const applyBtn = document.createElement('button');

@@ -354,6 +354,16 @@ function renderRxTemplatesList() {
 
   render('');
   input.addEventListener('input', () => render(input.value.trim()));
+
+  const footer = document.createElement('div');
+  footer.className = 'footer-row';
+  footer.innerHTML = `
+    <button class="btn-text import-btn"><span class="material-icons-round">upload</span> Import</button>
+    <button class="btn-text export-btn"><span class="material-icons-round">download</span> Export All</button>
+  `;
+  footer.querySelector('.import-btn').addEventListener('click', importRxTemplates);
+  footer.querySelector('.export-btn').addEventListener('click', exportRxTemplates);
+  container.appendChild(footer);
 }
 
 function renderRxTemplateForm(existing) {
@@ -511,6 +521,39 @@ async function deleteRxTemplate(id) {
   rxTemplates = rxTemplates.filter(t => t.id !== id);
   await setStorage({ rxTemplates });
   renderRxTemplatesList();
+}
+
+function exportRxTemplates() {
+  const blob = new Blob([JSON.stringify(rxTemplates, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vuf-rx-templates.json';
+  a.click();
+}
+
+function importRxTemplates() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.addEventListener('change', async () => {
+    if (!input.files[0]) return;
+    try {
+      const text = await input.files[0].text();
+      const imported = JSON.parse(text);
+      if (!Array.isArray(imported)) throw new Error('Not an array');
+      const merged = [...rxTemplates];
+      imported.forEach(item => {
+        if (!item.id || !item.name || !Array.isArray(item.medicines)) return;
+        const idx = merged.findIndex(t => t.id === item.id);
+        if (idx >= 0) merged[idx] = item;
+        else merged.push(item);
+      });
+      rxTemplates = merged;
+      await setStorage({ rxTemplates });
+      renderRxTemplatesList();
+    } catch (e) { alert('Invalid JSON file.'); }
+  });
+  input.click();
 }
 
 // Init Rx tab when tab is clicked (lazy)

@@ -26,6 +26,7 @@
   let currentMode = 'labs'; // 'labs' | 'rx'
   let rxSubTab = 'templates'; // 'templates' | 'reorder'
   let store = { labSets: [], rxTemplates: [] };
+  let currentTheme = 'system'; // 'system' | 'dark' | 'light'
 
   // ─── Utilities ────────────────────────────────────────────────────────────────
   function escHtml(str) {
@@ -83,6 +84,24 @@
     catch (e) { return null; }
   }
 
+  // ─── Theme helpers ────────────────────────────────────────────────────────────
+  function applyContentTheme(theme) {
+    currentTheme = theme || 'system';
+    ['vuf-fab', 'vuf-panel', 'vuf-history'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('dark-mode', 'theme-light');
+      if (currentTheme === 'dark')  el.classList.add('dark-mode');
+      if (currentTheme === 'light') el.classList.add('theme-light');
+    });
+  }
+
+  // Listen for live theme changes from popup (bridge broadcasts THEME_CHANGED)
+  window.addEventListener('message', e => {
+    if (!e.data || e.data.vufFrom !== 'storage' || e.data.type !== 'THEME_CHANGED') return;
+    applyContentTheme(e.data.theme);
+  });
+
   // ─── Storage bridge ───────────────────────────────────────────────────────────
   function loadStore() {
     return new Promise(resolve => {
@@ -91,6 +110,7 @@
         window.removeEventListener('message', onMsg);
         store.labSets = e.data.labSets || [];
         store.rxTemplates = e.data.rxTemplates || [];
+        currentTheme = e.data.theme || 'system';
         resolve();
       }
       window.addEventListener('message', onMsg);
@@ -112,6 +132,7 @@
       else openHistory(); // patient page — go straight to history
     });
     document.body.appendChild(btn);
+    applyContentTheme(currentTheme);
   }
 
   function removeFab() {
@@ -141,6 +162,7 @@
       // Prevent outside-click handler from firing for clicks inside the panel
       p.addEventListener('click', e => e.stopPropagation());
       document.body.appendChild(p);
+      applyContentTheme(currentTheme);
     }
     p.innerHTML = '';
     return p;
@@ -729,6 +751,7 @@
     modal.appendChild(body);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
+    applyContentTheme(currentTheme);
 
     // Load episodes
     if (!patientId || !$http) {

@@ -38,7 +38,7 @@ body {
 .popup-header {
   background: var(--blue);
   color: #fff;
-  padding: 13px 16px;
+  padding: 11px 14px;
   font-size: 14px;
   font-weight: 600;
   display: flex;
@@ -47,6 +47,24 @@ body {
   letter-spacing: -0.01em;
 }
 .popup-header .material-icons-round { font-size: 18px; opacity: 0.9; }
+.popup-header-title { flex: 1; }
+
+/* Theme toggle button in header */
+.theme-btn {
+  background: rgba(255,255,255,0.15);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.theme-btn:hover { background: rgba(255,255,255,0.28); }
+.theme-btn .material-icons-round { font-size: 17px; }
 
 /* ── Tabs ── */
 .popup-tabs {
@@ -351,115 +369,136 @@ body {
 .med-item-fields input[type="number"] { width: 58px; }
 .med-item-fields input[placeholder="Instructions"] { flex: 1; }
 
-/* ══════════════════════════════════════════════
-   DARK MODE — slate palette, clear layer depth
-   ══════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════
+   DARK MODE — three sources:
+   1. System auto  (@media, skipped when user forced light)
+   2. Forced dark  (html.theme-dark class, JS-applied)
+   3. Forced light (html.theme-light class — keeps light even on dark OS)
+   ══════════════════════════════════════════════════════ */
+
+/* Dark vars mixin — applied via two selectors below */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --blue:     #3b82f6;
-    --blue-lt:  #60a5fa;
-    --blue-bg:  #1e3a5f;
-    --blue-text:#93c5fd;
-    --white:    #1e293b;
-    --bg:       #0f172a;
-    --surface:  #1e293b;
-    --border:   #334155;
-    --border-lt:#1e293b;
-    --text:     #f1f5f9;
-    --text-sec: #cbd5e1;
-    --muted:    #94a3b8;
-    --muted2:   #64748b;
-    --gold:     #fbbf24;
-    --red:      #f87171;
-    --red-bg:   #1f1315;
-    --shadow:   0 1px 3px rgba(0,0,0,.4);
+  html:not(.theme-light) {
+    --blue:     #3b82f6; --blue-lt:  #60a5fa; --blue-bg:  #1e3a5f;
+    --blue-text:#93c5fd; --white:    #1e293b; --bg:       #0f172a;
+    --surface:  #1e293b; --border:   #334155; --border-lt:#1e293b;
+    --text:     #f1f5f9; --text-sec: #cbd5e1; --muted:    #94a3b8;
+    --muted2:   #64748b; --gold:     #fbbf24; --red:      #f87171;
+    --red-bg:   #1f1315; --shadow:   0 1px 3px rgba(0,0,0,.4);
   }
-
-  body { background: var(--bg); }
-
-  /* Header keeps its blue */
-  .popup-header { background: #1d4ed8; }
-
-  /* Tabs sit on a slightly lighter surface */
-  .popup-tabs { background: var(--surface); border-color: var(--border); }
-  .popup-tab { color: var(--muted); }
-  .popup-tab:hover { color: var(--text-sec); }
-  .popup-tab.active { color: var(--blue-lt); border-bottom-color: var(--blue-lt); }
-
-  /* Inputs */
-  .search-row input,
-  .form-group input,
-  .form-group textarea,
-  #rx-med-search {
-    background: #0f172a;
-    border-color: var(--border);
-    color: var(--text);
-  }
-  .search-row input:focus,
-  .form-group input:focus,
-  .form-group textarea:focus {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
-  }
-
-  /* Item rows — elevated surface */
-  .item-row {
-    background: var(--surface);
-    border-color: var(--border);
-  }
-  .item-row:hover { background: #263348; border-color: #4b5563; }
-
-  /* Icons */
-  .item-icon { background: rgba(59,130,246,0.15); }
-  .item-icon .material-icons-round { color: var(--blue-lt); }
-
-  /* Service search */
-  .service-search-results { background: var(--surface); border-color: var(--border); }
-  .service-result { border-color: var(--border-lt); }
-  .service-result:hover { background: rgba(59,130,246,0.1); }
-  .service-result .code { color: var(--blue-lt); }
-
-  /* Chips */
-  .code-chip {
-    background: rgba(59,130,246,0.15);
-    border-color: rgba(59,130,246,0.3);
-    color: var(--blue-lt);
-  }
-  .code-chip button { color: var(--muted2); }
-
-  /* Medicine items */
-  .med-item {
-    background: #0f172a;
-    border-color: var(--border);
-  }
-  .med-item-fields input {
-    background: var(--surface);
-    border-color: var(--border);
-    color: var(--text);
-  }
-
-  /* Footer */
-  .footer-row { background: #0a1020; border-color: var(--border); }
-  .btn-text { color: var(--muted); }
-  .btn-text:hover { background: var(--surface); color: var(--text); }
-
-  /* Secondary button */
-  .btn-secondary {
-    background: var(--surface);
-    border-color: var(--border);
-    color: var(--muted);
-  }
-  .btn-secondary:hover {
-    background: #263348;
-    border-color: var(--muted2);
-    color: var(--text-sec);
-  }
-
-  /* Form */
-  .form-title { border-color: var(--border); color: var(--text); }
-  .form-group label { color: var(--muted); }
-  .form-section { background: transparent; }
-
-  /* Empty state */
-  .empty-state { color: var(--muted2); }
 }
+
+html.theme-dark {
+  --blue:     #3b82f6; --blue-lt:  #60a5fa; --blue-bg:  #1e3a5f;
+  --blue-text:#93c5fd; --white:    #1e293b; --bg:       #0f172a;
+  --surface:  #1e293b; --border:   #334155; --border-lt:#1e293b;
+  --text:     #f1f5f9; --text-sec: #cbd5e1; --muted:    #94a3b8;
+  --muted2:   #64748b; --gold:     #fbbf24; --red:      #f87171;
+  --red-bg:   #1f1315; --shadow:   0 1px 3px rgba(0,0,0,.4);
+}
+
+/* All dark-mode styles — triggered by either source above */
+@media (prefers-color-scheme: dark) { html:not(.theme-light) body { background: var(--bg); } }
+html.theme-dark body { background: var(--bg); }
+
+/* Tabs */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .popup-tabs { background: var(--surface); border-color: var(--border); }
+  html:not(.theme-light) .popup-tab  { color: var(--muted); }
+  html:not(.theme-light) .popup-tab:hover { color: var(--text-sec); }
+  html:not(.theme-light) .popup-tab.active { color: var(--blue-lt); border-bottom-color: var(--blue-lt); }
+}
+html.theme-dark .popup-tabs { background: var(--surface); border-color: var(--border); }
+html.theme-dark .popup-tab  { color: var(--muted); }
+html.theme-dark .popup-tab:hover { color: var(--text-sec); }
+html.theme-dark .popup-tab.active { color: var(--blue-lt); border-bottom-color: var(--blue-lt); }
+
+/* Inputs */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .search-row input,
+  html:not(.theme-light) .form-group input,
+  html:not(.theme-light) .form-group textarea,
+  html:not(.theme-light) #rx-med-search {
+    background: #0f172a; border-color: var(--border); color: var(--text);
+  }
+  html:not(.theme-light) .search-row input:focus,
+  html:not(.theme-light) .form-group input:focus,
+  html:not(.theme-light) .form-group textarea:focus {
+    border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+  }
+}
+html.theme-dark .search-row input,
+html.theme-dark .form-group input,
+html.theme-dark .form-group textarea,
+html.theme-dark #rx-med-search {
+  background: #0f172a; border-color: var(--border); color: var(--text);
+}
+html.theme-dark .search-row input:focus,
+html.theme-dark .form-group input:focus,
+html.theme-dark .form-group textarea:focus {
+  border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+}
+
+/* Item rows */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .item-row { background: var(--surface); border-color: var(--border); }
+  html:not(.theme-light) .item-row:hover { background: #263348; border-color: #4b5563; }
+  html:not(.theme-light) .item-icon { background: rgba(59,130,246,0.15); }
+  html:not(.theme-light) .item-icon .material-icons-round { color: var(--blue-lt); }
+}
+html.theme-dark .item-row { background: var(--surface); border-color: var(--border); }
+html.theme-dark .item-row:hover { background: #263348; border-color: #4b5563; }
+html.theme-dark .item-icon { background: rgba(59,130,246,0.15); }
+html.theme-dark .item-icon .material-icons-round { color: var(--blue-lt); }
+
+/* Service search */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .service-search-results { background: var(--surface); border-color: var(--border); }
+  html:not(.theme-light) .service-result { border-color: var(--border-lt); }
+  html:not(.theme-light) .service-result:hover { background: rgba(59,130,246,0.1); }
+  html:not(.theme-light) .service-result .code { color: var(--blue-lt); }
+}
+html.theme-dark .service-search-results { background: var(--surface); border-color: var(--border); }
+html.theme-dark .service-result { border-color: var(--border-lt); }
+html.theme-dark .service-result:hover { background: rgba(59,130,246,0.1); }
+html.theme-dark .service-result .code { color: var(--blue-lt); }
+
+/* Chips */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .code-chip {
+    background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: var(--blue-lt);
+  }
+}
+html.theme-dark .code-chip {
+  background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: var(--blue-lt);
+}
+
+/* Med items */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .med-item { background: #0f172a; border-color: var(--border); }
+  html:not(.theme-light) .med-item-fields input { background: var(--surface); border-color: var(--border); color: var(--text); }
+}
+html.theme-dark .med-item { background: #0f172a; border-color: var(--border); }
+html.theme-dark .med-item-fields input { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+/* Footer + buttons */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .footer-row { background: #0a1020; border-color: var(--border); }
+  html:not(.theme-light) .btn-text { color: var(--muted); }
+  html:not(.theme-light) .btn-text:hover { background: var(--surface); color: var(--text); }
+  html:not(.theme-light) .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--muted); }
+  html:not(.theme-light) .btn-secondary:hover { background: #263348; border-color: var(--muted2); color: var(--text-sec); }
+}
+html.theme-dark .footer-row { background: #0a1020; border-color: var(--border); }
+html.theme-dark .btn-text { color: var(--muted); }
+html.theme-dark .btn-text:hover { background: var(--surface); color: var(--text); }
+html.theme-dark .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--muted); }
+html.theme-dark .btn-secondary:hover { background: #263348; border-color: var(--muted2); color: var(--text-sec); }
+
+/* Form + misc */
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .form-group label { color: var(--muted); }
+  html:not(.theme-light) .empty-state { color: var(--muted2); }
+}
+html.theme-dark .form-group label { color: var(--muted); }
+html.theme-dark .empty-state { color: var(--muted2); }

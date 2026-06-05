@@ -379,11 +379,18 @@
 .vuf-detail-empty { color: var(--muted2); font-size: 11px; font-style: italic; padding: 2px 0; }
 .vuf-loading { color: var(--muted); font-size: 11px; padding: 20px; text-align: center; }
 
-/* ══════════════════════════════════════════
-   DARK MODE — slate palette, clear depth
-   ══════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════
+   DARK MODE — slate palette
+   Applied by:
+   1. OS media query (system auto, skipped when .theme-light)
+   2. .dark-mode class on each element (JS-forced dark)
+   ══════════════════════════════════════════════════════════ */
+
+/* Dark variable overrides */
 @media (prefers-color-scheme: dark) {
-  #vuf-fab, #vuf-panel, #vuf-history {
+  #vuf-fab:not(.theme-light),
+  #vuf-panel:not(.theme-light),
+  #vuf-history:not(.theme-light) {
     --blue:    #3b82f6;
     --blue-lt: #60a5fa;
     --blue-bg: rgba(59,130,246,0.15);
@@ -490,4 +497,87 @@
   .vuf-detail-empty { color: var(--muted2); }
   .vuf-empty { color: var(--muted); }
   .vuf-loading { color: var(--muted); }
+}
+
+/* ── Forced dark via .dark-mode class (JS toggle) ── */
+#vuf-fab.dark-mode,
+#vuf-panel.dark-mode,
+#vuf-history.dark-mode {
+  --blue:    #3b82f6;
+  --blue-lt: #60a5fa;
+  --blue-bg: rgba(59,130,246,0.15);
+  --white:   #1e293b;
+  --bg:      #0f172a;
+  --border:  #334155;
+  --text:    #f1f5f9;
+  --muted:   #94a3b8;
+  --muted2:  #64748b;
+  --gold:    #fbbf24;
+}
+
+#vuf-fab.dark-mode { background: #2563eb; }
+#vuf-fab.dark-mode:hover { background: #3b82f6; }
+
+#vuf-panel.dark-mode { background: var(--white); box-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+
+#vuf-panel.dark-mode .vuf-sub-tab { color: var(--muted); background: #0f172a; }
+#vuf-panel.dark-mode .vuf-sub-tab.active { color: #60a5fa; border-bottom: 2px solid #60a5fa; }
+
+#vuf-panel.dark-mode .vuf-search { border-color: var(--border); }
+#vuf-panel.dark-mode .vuf-search input { background: #0f172a; border-color: var(--border); color: var(--text); }
+#vuf-panel.dark-mode .vuf-search input:focus { border-color: #3b82f6; background: #0f172a; }
+
+#vuf-panel.dark-mode .vuf-item { background: #263348; }
+#vuf-panel.dark-mode .vuf-item:hover { background: #2d3f58; }
+#vuf-panel.dark-mode .vuf-item .vuf-item-name { color: var(--text); }
+#vuf-panel.dark-mode .vuf-item .vuf-item-sub  { color: var(--muted2); }
+
+#vuf-panel.dark-mode .vuf-panel-footer { border-color: var(--border); background: #0a1020; }
+#vuf-panel.dark-mode .vuf-mode-tab { color: var(--muted); }
+#vuf-panel.dark-mode .vuf-mode-tab.active { background: rgba(59,130,246,0.15); color: #60a5fa; }
+#vuf-panel.dark-mode .vuf-btn-history { color: var(--muted); border-color: var(--border); background: transparent; }
+#vuf-panel.dark-mode .vuf-btn-history:hover { background: #1e293b; color: var(--text); }
+
+#vuf-panel.dark-mode .vuf-status.ok   { color: #4ade80; }
+#vuf-panel.dark-mode .vuf-status.err  { color: #f87171; }
+#vuf-panel.dark-mode .vuf-status.warn { color: #fb923c; }
+#vuf-panel.dark-mode .vuf-status.info { color: var(--muted); }
+
+#vuf-history.dark-mode { background: rgba(0,0,0,0.75); }
+#vuf-history.dark-mode .vuf-history-modal { background: #1e293b; box-shadow: 0 8px 48px rgba(0,0,0,0.6); }
+
+#vuf-history.dark-mode .vuf-ep-list-pane { border-color: var(--border); background: #0a1020; }
+#vuf-history.dark-mode .vuf-ep-filter { border-color: var(--border); }
+#vuf-history.dark-mode .vuf-ep-filter input { background: #0f172a; border-color: var(--border); color: var(--text); }
+#vuf-history.dark-mode .vuf-ep-filter input:focus { border-color: #3b82f6; }
+
+#vuf-history.dark-mode .vuf-ep-row:hover { background: #1e293b; }
+#vuf-history.dark-mode .vuf-ep-row.active { background: rgba(59,130,246,0.15); border-left-color: #60a5fa; }
+#vuf-history.dark-mode .vuf-ep-row .ep-date   { color: var(--muted2); }
+#vuf-history.dark-mode .vuf-ep-row .ep-doctor { color: var(--text); }
+#vuf-history.dark-mode .vuf-ep-row .ep-hosp   { color: var(--muted); }
+
+#vuf-history.dark-mode .vuf-ep-detail { background: #1e293b; }
+#vuf-history.dark-mode .vuf-detail-meta { background: #0f172a; }
+#vuf-history.dark-mode .vuf-detail-meta .field-label { color: var(--muted2); }
+#vuf-history.dark-mode .vuf-detail-meta .field-value { color: var(--text); }
+#vuf-history.dark-mode .vuf-detail-title { color: var(--muted2); }
+#vuf-history.dark-mode .vuf-detail-title .material-icons-round { color: #60a5fa; }
+#vuf-history.dark-mode .vuf-note-block { background: #0f172a; color: var(--text); }
+#vuf-history.dark-mode .vuf-dx-chip { background: rgba(59,130,246,0.15); }
+#vuf-history.dark-mode .vuf-dx-chip .code { color: #60a5fa; }
+#vuf-history.dark-mode .vuf-rx-table-wrap { background: #0f172a; }
+#vuf-history.dark-mode .vuf-rx-table tr { border-color: var(--border); }
+#vuf-history.dark-mode .vuf-rx-table td.med { color: var(--text); }
+#vuf-history.dark-mode .vuf-rx-table td.qty,
+#vuf-history.dark-mode .vuf-rx-table td.instr { color: var(--muted); }
+#vuf-history.dark-mode .vuf-detail-empty { color: var(--muted2); }
+
+/* ── Forced light via .theme-light class — resets OS dark back to light ── */
+#vuf-fab.theme-light,
+#vuf-panel.theme-light,
+#vuf-history.theme-light {
+  --blue:    #2563eb; --blue-lt: #3b82f6; --blue-bg: #eff6ff;
+  --white:   #ffffff; --bg:      #f8fafc; --border:  #e2e8f0;
+  --text:    #0f172a; --muted:   #64748b; --muted2:  #94a3b8;
 }

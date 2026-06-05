@@ -19,6 +19,42 @@ function setStorage(obj) {
   return new Promise(resolve => chrome.storage.local.set(obj, resolve));
 }
 
+// ── Theme toggle ───────────────────────────────────────────────────────────────
+// Three states: 'system' (follow OS), 'dark' (always dark), 'light' (always light)
+const THEME_CYCLE  = ['system', 'dark', 'light'];
+const THEME_ICONS  = { system: 'brightness_auto', dark: 'dark_mode', light: 'light_mode' };
+const THEME_TITLES = {
+  system: 'Theme: system — click for dark',
+  dark:   'Theme: dark — click for light',
+  light:  'Theme: light — click for system'
+};
+
+function applyTheme(theme) {
+  const html = document.documentElement;
+  html.classList.remove('theme-dark', 'theme-light');
+  if (theme === 'dark')  html.classList.add('theme-dark');
+  if (theme === 'light') html.classList.add('theme-light');
+  const btn = document.getElementById('theme-toggle');
+  if (btn) {
+    btn.querySelector('.material-icons-round').textContent = THEME_ICONS[theme] || 'brightness_auto';
+    btn.title = THEME_TITLES[theme] || 'Toggle theme';
+  }
+}
+
+async function initTheme() {
+  const { theme = 'system' } = await getStorage('theme');
+  applyTheme(theme);
+}
+
+document.getElementById('theme-toggle').addEventListener('click', async () => {
+  const { theme = 'system' } = await getStorage('theme');
+  const next = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
+  await setStorage({ theme: next });
+  applyTheme(next);
+});
+
+initTheme();
+
 // ── Tab switching ──────────────────────────────────────────────────────────────
 document.querySelectorAll('.popup-tab').forEach(tab => {
   tab.addEventListener('click', () => {

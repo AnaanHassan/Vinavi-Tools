@@ -26,6 +26,16 @@ async function seedDefaults() {
 
 seedDefaults();
 
+// Broadcast theme changes to MAIN world so the panel updates live
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.theme) return;
+  window.postMessage({
+    vufFrom: 'storage',
+    type: 'THEME_CHANGED',
+    theme: changes.theme.newValue || 'system'
+  }, '*');
+});
+
 window.addEventListener('message', async e => {
   if (!e.data || e.data.vufFrom !== 'main') return;
   if (e.source !== window) return; // reject cross-frame messages
@@ -35,12 +45,13 @@ window.addEventListener('message', async e => {
     switch (e.data.type) {
 
       case 'GET_ALL': {
-        const data = await chrome.storage.local.get(['labSets', 'rxTemplates']);
+        const data = await chrome.storage.local.get(['labSets', 'rxTemplates', 'theme']);
         window.postMessage({
           vufFrom: 'storage',
           type: 'GET_ALL_RESULT',
           labSets: data.labSets || [],
-          rxTemplates: data.rxTemplates || []
+          rxTemplates: data.rxTemplates || [],
+          theme: data.theme || 'system'
         }, '*');
         break;
       }

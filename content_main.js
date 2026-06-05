@@ -459,83 +459,124 @@
       list.innerHTML = '<div class="vuf-empty">Could not detect patient ID.</div>';
       return;
     }
-
     const $http = getAngularHttp();
     if (!$http) {
       list.innerHTML = '<div class="vuf-empty">AngularJS not available.</div>';
       return;
     }
 
-    // Two-step: get recent episodes, then fetch each episode with prescriptions included
-    $http.get(`/api/patients/${patientId}/episodes`, { params: { 'page[size]': 10 } })
-    .then(async episodesResp => {
-      const episodes = (episodesResp.data?.data || []);
-      if (episodes.length === 0) {
-        list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
-        return;
+    let currentPage = 1;
+    const PAGE_SIZE = 10;
+    let loadMoreBtn = null;
+
+    async function loadPage(page) {
+      if (page === 1) {
+        list.innerHTML = '<div class="vuf-loading">Loading past prescriptions…</div>';
+      } else {
+        if (loadMoreBtn) { loadMoreBtn.disabled = true; loadMoreBtn.textContent = 'Loading…'; }
       }
-      // Fetch each episode with prescriptions included — same endpoint the history overlay uses
-      const epResponses = await Promise.all(
-        episodes.map(ep =>
-          $http.get(`/api/episodes/${ep.id}`, { params: {
-            include: 'prescriptions.medicines.preferred-medicine'
-          }}).then(r => ({ epId: ep.id, date: ep.attributes?.visited_on || '', data: r.data }))
-            .catch(() => null)
-        )
-      );
-      const prescriptions = parsePrescriptions(epResponses.filter(Boolean));
-      if (prescriptions.length === 0) {
-        list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
-        return;
-      }
-      list.innerHTML = '';
-      prescriptions.forEach(rx => {
-        const item = document.createElement('div');
-        item.className = 'vuf-item';
-        item.style.flexDirection = 'column';
-        item.style.alignItems = 'flex-start';
-        item.style.gap = '4px';
 
-        const topRow = document.createElement('div');
-        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;width:100%';
+      try {
+        const episodesResp = await $http.get(`/api/patients/${patientId}/episodes`, {
+          params: { 'page[size]': PAGE_SIZE, 'page[number]': page }
+        });
+        const episodes = episodesResp.data?.data || [];
+        const hasMore = episodes.length === PAGE_SIZE;
 
-        const info = document.createElement('div');
-        info.className = 'vuf-item-info';
-        const medPreview = rx.medicines.map(m => {
-          const name = m.medicineObj?.attributes?.name || '';
-          const strength = m.medicineObj?.attributes?.strength || '';
-          return (name + (strength ? ' ' + strength : '')).trim();
-        }).filter(Boolean).join(', ');
-        info.innerHTML = `
-          <div class="vuf-item-name">${escHtml(rx.date)}</div>
-          <div class="vuf-item-sub" style="white-space:normal;line-height:1.4">${escHtml(medPreview)}</div>
-        `;
+        if (episodes.length === 0 && page === 1) {
+          list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
+          return;
+        }
 
-        const applyBtn = document.createElement('button');
-        applyBtn.className = 'vuf-btn-apply';
-        applyBtn.textContent = 'Reorder';
+        // Fetch each episode with prescriptions included
+        const epResponses = await Promise.all(
+          episodes.map(ep =>
+            $http.get(`/api/episodes/${ep.id}`, { params: {
+              include: 'prescriptions.medicines.preferred-medicine'
+            }}).then(r => ({ epId: ep.id, date: ep.attributes?.visited_on || '', data: r.data }))
+              .catch(() => null)
+          )
+        );
 
-        const statusEl = document.createElement('div');
-        statusEl.className = 'vuf-status info';
+        const prescriptions = parsePrescriptions(epResponses.filter(Boolean));
 
-        applyBtn.addEventListener('click', async () => {
-          applyBtn.disabled = true;
-          applyBtn.textContent = '…';
-          await injectPrescription(rx.medicines, statusEl);
+        // Clear spinner on first load; remove old load-more btn on subsequent loads
+        if (page === 1) {
+          list.innerHTML = '';
+        } else {
+          loadMoreBtn?.remove();
+          loadMoreBtn = null;
+        }
+
+        if (prescriptions.length === 0 && page === 1) {
+          list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
+          return;
+        }
+
+        prescriptions.forEach(rx => {
+          const item = document.createElement('div');
+          item.className = 'vuf-item';
+          item.style.flexDirection = 'column';
+          item.style.alignItems = 'flex-start';
+          item.style.gap = '4px';
+
+          const topRow = document.createElement('div');
+          topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;width:100%';
+
+          const info = document.createElement('div');
+          info.className = 'vuf-item-info';
+          const medPreview = rx.medicines.map(m => {
+            const name = m.medicineObj?.attributes?.name || '';
+            const strength = m.medicineObj?.attributes?.strength || '';
+            return (name + (strength ? ' ' + strength : '')).trim();
+          }).filter(Boolean).join(', ');
+          info.innerHTML = `
+            <div class="vuf-item-name">${escHtml(rx.date)}</div>
+            <div class="vuf-item-sub" style="white-space:normal;line-height:1.4">${escHtml(medPreview)}</div>
+          `;
+
+          const applyBtn = document.createElement('button');
+          applyBtn.className = 'vuf-btn-apply';
           applyBtn.textContent = 'Reorder';
-          applyBtn.disabled = false;
+
+          const statusEl = document.createElement('div');
+          statusEl.className = 'vuf-status info';
+
+          applyBtn.addEventListener('click', async () => {
+            applyBtn.disabled = true;
+            applyBtn.textContent = '…';
+            await injectPrescription(rx.medicines, statusEl);
+            applyBtn.textContent = 'Reorder';
+            applyBtn.disabled = false;
+          });
+
+          topRow.appendChild(info);
+          topRow.appendChild(applyBtn);
+          item.appendChild(topRow);
+          item.appendChild(statusEl);
+          list.appendChild(item);
         });
 
-        topRow.appendChild(info);
-        topRow.appendChild(applyBtn);
-        item.appendChild(topRow);
-        item.appendChild(statusEl);
-        list.appendChild(item);
-      });
-    })
-    .catch(() => {
-      list.innerHTML = '<div class="vuf-empty">Failed to load prescriptions.</div>';
-    });
+        // Add Load More button if there may be more pages
+        if (hasMore) {
+          loadMoreBtn = document.createElement('button');
+          loadMoreBtn.className = 'vuf-btn-apply';
+          loadMoreBtn.style.cssText = 'width:100%;margin:6px 0;background:#6b7280;font-size:11px';
+          loadMoreBtn.textContent = 'Load more…';
+          loadMoreBtn.addEventListener('click', () => {
+            currentPage++;
+            loadPage(currentPage);
+          });
+          list.appendChild(loadMoreBtn);
+        }
+
+      } catch (e) {
+        if (page === 1) list.innerHTML = '<div class="vuf-empty">Failed to load prescriptions.</div>';
+        else if (loadMoreBtn) { loadMoreBtn.disabled = false; loadMoreBtn.textContent = 'Load more…'; }
+      }
+    }
+
+    loadPage(1);
   }
 
   // epResponses: array of { epId, date, data: { data: episodeObj, included: [...] } }

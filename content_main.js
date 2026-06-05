@@ -740,7 +740,8 @@
         const resp = await $http.get(`/api/patients/${patientId}/episodes`, { params: {
           'page[number]': page,
           'page[size]': 25,
-          'sort': '-created_at'
+          'sort': '-created_at',
+          'include': 'professional,service-provider'
         }});
 
         const episodes = resp.data?.data || [];
@@ -829,11 +830,11 @@
     try {
       // Fetch diagnoses, prescriptions, and notes in parallel
       const [dxResp, rxResp, notesResp] = await Promise.all([
-        $http.get(`/api/episodes/${ep.id}/diagnoses`).catch(() => null),
+        $http.get('/api/diagnoses', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
         $http.get(`/api/episodes/${ep.id}/prescriptions`, { params: {
           'include': 'prescription-items,prescription-items.medicine'
         }}).catch(() => null),
-        $http.get(`/api/episodes/${ep.id}/episode-notes`).catch(() => null),
+        $http.get('/api/episode-notes', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
       ]);
 
       const diagnoses = dxResp?.data?.data || [];

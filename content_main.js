@@ -492,7 +492,7 @@
         const epResponses = await Promise.all(
           episodes.map(ep =>
             $http.get(`/api/episodes/${ep.id}`, { params: {
-              include: 'prescriptions.medicines.preferred-medicine'
+              include: 'doctor,prescriptions.medicines.preferred-medicine'
             }}).then(r => ({ epId: ep.id, date: ep.attributes?.visited_on || '', data: r.data }))
               .catch(() => null)
           )
@@ -532,7 +532,7 @@
             return (name + (strength ? ' ' + strength : '')).trim();
           }).filter(Boolean).join(', ');
           info.innerHTML = `
-            <div class="vuf-item-name">${escHtml(rx.date)}</div>
+            <div class="vuf-item-name">${escHtml(rx.date)}${rx.doctor ? ' · ' + escHtml(rx.doctor) : ''}</div>
             <div class="vuf-item-sub" style="white-space:normal;line-height:1.4">${escHtml(medPreview)}</div>
           `;
 
@@ -607,9 +607,13 @@
       if (meds.length === 0) return;
 
       const visitDate = (data.data?.attributes?.visited_on || date || '').substring(0, 10);
+      const docId = data.data?.relationships?.doctor?.data?.id;
+      const doc = inc.find(i => i.type === 'professionals' && i.id === docId);
+      const doctorName = doc?.attributes?.fullname || doc?.attributes?.name || '';
+
       results.push({
-        number: `Visit ${visitDate || epId}`,
         date: visitDate,
+        doctor: doctorName,
         medicines: meds,
       });
     });

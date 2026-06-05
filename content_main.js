@@ -769,6 +769,28 @@
         header.querySelector('.patient-meta').textContent = `Patient ${patientId} · ${allEpisodes.length}${exhausted ? '' : '+'} consultations`;
 
         renderEpisodeList(allEpisodes, filterInput.value);
+
+        // Batch-fetch doctor/hospital for this page in parallel (progressive)
+        const newEps = allEpisodes.slice(-episodes.length);
+        newEps.forEach(ep => {
+          $http.get(`/api/episodes/${ep.id}`, { params: { include: 'doctor,service-provider' } })
+            .then(r => {
+              const inc = r.data.included || [];
+              const d   = r.data.data;
+              const docId = d.relationships?.doctor?.data?.id;
+              const spId  = d.relationships?.['service-provider']?.data?.id;
+              const doc = inc.find(i => i.type === 'professionals'     && i.id === docId);
+              const sp  = inc.find(i => i.type === 'service-providers' && i.id === spId);
+              ep.doctor   = doc?.attributes?.fullname || doc?.attributes?.name || ep.doctor;
+              ep.hospital = sp?.attributes?.name || ep.hospital;
+              const row = epList.querySelector(`[data-ep-id="${ep.id}"]`);
+              if (row) {
+                row.querySelector('.ep-doctor').textContent = ep.doctor;
+                row.querySelector('.ep-hosp').textContent   = ep.hospital;
+              }
+            }).catch(() => {});
+        });
+
       } catch (e) {
         epList.innerHTML = '<div class="vuf-empty">Failed to load episodes. Check network tab for correct API params.</div>';
       }

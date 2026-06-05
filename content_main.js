@@ -801,7 +801,7 @@
         row.addEventListener('click', () => {
           epList.querySelectorAll('.vuf-ep-row').forEach(r => r.classList.remove('active'));
           row.classList.add('active');
-          loadEpisodeDetail(ep, detailPane, $http);
+          loadEpisodeDetail(ep, detailPane, $http, epList);
         });
         epList.appendChild(row);
       });
@@ -824,22 +824,51 @@
     loadPage();
   }
 
-  async function loadEpisodeDetail(ep, pane, $http) {
+  async function loadEpisodeDetail(ep, pane, $http, epList) {
     pane.innerHTML = '<div class="vuf-loading">Loading…</div>';
 
     try {
-      // Fetch diagnoses, prescriptions, and notes in parallel
-      const [dxResp, rxResp, notesResp] = await Promise.all([
-        $http.get('/api/diagnoses', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
-        $http.get(`/api/episodes/${ep.id}/prescriptions`, { params: {
-          'include': 'prescription-items,prescription-items.medicine'
-        }}).catch(() => null),
-        $http.get('/api/episode-notes', { params: { 'filter[episode_id]': ep.id } }).catch(() => null),
-      ]);
+      // Single call — same include set the Vinavi app uses
+      const resp = await $http.get(`/api/episodes/${ep.id}`, { params: {
+        include: 'doctor,service-provider,diagnoses.icd-code,notes.professional,prescriptions.medicines.preferred-medicine'
+      }});
 
-      const diagnoses = dxResp?.data?.data || [];
-      const prescriptions = rxResp ? parsePrescriptions(rxResp?.data || { data: [], included: [] }) : [];
-      const notes = notesResp?.data?.data || [];
+      const data = resp.data.data;
+      const inc  = resp.data.included || [];
+
+      // Doctor & hospital
+      const docId = data.relationships?.doctor?.data?.id;
+      const spId  = data.relationships?.['service-provider']?.data?.id;
+      const doc   = inc.find(i => i.type === 'professionals'     && i.id === docId);
+      const sp    = inc.find(i => i.type === 'service-providers' && i.id === spId);
+      const doctorName   = doc?.attributes?.fullname || doc?.attributes?.name || '';
+      const hospitalName = sp?.attributes?.name || '';
+
+      // Update the list row with real names (progressive enhancement)
+      ep.doctor   = doctorName;
+      ep.hospital = hospitalName;
+      if (epList) {
+        const row = epList.querySelector(`[data-ep-id="${ep.id}"]`);
+        if (row) {
+          if (doctorName)   row.querySelector('.ep-doctor').textContent = doctorName;
+          if (hospitalName) row.querySelector('.ep-hosp').textContent   = hospitalName;
+        }
+      }
+
+      // Diagnoses — icd-code is embedded inline in attributes['icd-code']
+      const diagnoses = inc.filter(i => i.type === 'diagnoses');
+      // Examination from first diagnosis on_examination field
+      const examinationText = diagnoses.map(d => d.attributes?.on_examination || '').filter(Boolean).join('\n').trim();
+
+      // Notes by type
+      const notes       = inc.filter(i => i.type === 'episode-notes');
+      const complaints  = notes.filter(n => n.attributes?.note_type === 'complains').map(n => n.attributes?.notes || '').join('\n').trim();
+      const advice      = notes.filter(n => n.attributes?.note_type === 'advice').map(n => n.attributes?.notes || '').join('\n').trim();
+      const clinical    = notes.filter(n => n.attributes?.note_type === 'clinical' || n.attributes?.note_type === 'on_examination').map(n => n.attributes?.notes || '').join('\n').trim();
+      const examinationFinal = clinical || examinationText;
+
+      // Prescriptions — from separate included types
+      const rxMeds = inc.filter(i => i.type === 'prescription-medicines');
 
       pane.innerHTML = '';
 
@@ -847,18 +876,9 @@
       const meta = document.createElement('div');
       meta.className = 'vuf-detail-meta';
       meta.innerHTML = `
-        <div>
-          <div class="field-label">Professional</div>
-          <div class="field-value">${escHtml(ep.doctor)}</div>
-        </div>
-        <div>
-          <div class="field-label">Hospital</div>
-          <div class="field-value">${escHtml(ep.hospital)}</div>
-        </div>
-        <div>
-          <div class="field-label">Visited</div>
-          <div class="field-value">${escHtml(ep.date.substring(0, 10))}</div>
-        </div>
+        <div><div class="field-label">Professional</div><div class="field-value">${escHtml(doctorName || '—')}</div></div>
+        <div><div class="field-label">Hospital</div><div class="field-value">${escHtml(hospitalName || '—')}</div></div>
+        <div><div class="field-label">Visited</div><div class="field-value">${escHtml((data.attributes?.visited_on || ep.date).substring(0, 10))}</div></div>
       `;
       pane.appendChild(meta);
 
@@ -867,62 +887,50 @@
         diagnoses.length === 0
           ? '<div class="vuf-detail-empty">None recorded</div>'
           : '<div class="vuf-dx-chips">' +
-            diagnoses.map(d => `
-              <div class="vuf-dx-chip">
-                <span class="code">${escHtml(d.attributes?.code || '')}</span>
-                <span>${escHtml(d.attributes?.description || d.attributes?.name || '')}</span>
-              </div>`).join('') +
-            '</div>'
+            diagnoses.map(d => {
+              const icd = d.attributes?.['icd-code'] || {};
+              return `<div class="vuf-dx-chip">
+                <span class="code">${escHtml(icd.code || '')}</span>
+                <span>${escHtml(icd.title || '')}</span>
+              </div>`;
+            }).join('') + '</div>'
       );
 
       // 2. Complaints
-      const complaints = notes.filter(n => (n.attributes?.note_type || n.attributes?.type || '').toLowerCase().includes('complain'));
-      const complaintText = complaints.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
       appendDetailSection(pane, 'chat_bubble_outline', 'Complaints',
-        complaintText
-          ? `<div class="vuf-note-block">${escHtml(complaintText)}</div>`
-          : '<div class="vuf-detail-empty">None recorded</div>'
+        complaints ? `<div class="vuf-note-block">${escHtml(complaints)}</div>`
+                   : '<div class="vuf-detail-empty">None recorded</div>'
       );
 
-      // 3. Examination (clinical details)
-      const clinical = notes.filter(n => {
-        const t = (n.attributes?.note_type || n.attributes?.type || '').toLowerCase();
-        return t.includes('clinical') || t.includes('examination') || t.includes('finding');
-      });
-      const clinicalText = clinical.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
+      // 3. Examination
       appendDetailSection(pane, 'content_paste_search', 'Examination',
-        clinicalText
-          ? `<div class="vuf-note-block">${escHtml(clinicalText)}</div>`
-          : '<div class="vuf-detail-empty">None recorded</div>'
+        examinationFinal ? `<div class="vuf-note-block">${escHtml(examinationFinal)}</div>`
+                         : '<div class="vuf-detail-empty">None recorded</div>'
       );
 
       // 4. Advice
-      const advice = notes.filter(n => (n.attributes?.note_type || n.attributes?.type || '').toLowerCase().includes('advice'));
-      const adviceText = advice.map(n => n.attributes?.note || n.attributes?.content || '').join('\n').trim();
       appendDetailSection(pane, 'tips_and_updates', 'Advice',
-        adviceText
-          ? `<div class="vuf-note-block">${escHtml(adviceText)}</div>`
-          : '<div class="vuf-detail-empty">None recorded</div>'
+        advice ? `<div class="vuf-note-block">${escHtml(advice)}</div>`
+               : '<div class="vuf-detail-empty">None recorded</div>'
       );
 
       // 5. Prescriptions
-      const allMeds = prescriptions.flatMap(rx => rx.medicines);
       appendDetailSection(pane, 'medication', 'Prescriptions',
-        allMeds.length === 0
+        rxMeds.length === 0
           ? '<div class="vuf-detail-empty">None recorded</div>'
-          : `<div class="vuf-rx-table-wrap">
-              <table class="vuf-rx-table">
-                ${allMeds.map(m => {
-                  const a = m.medicineObj?.attributes || {};
-                  const name = `${a.name || '?'}${a.strength ? ' ' + a.strength : ''}`;
-                  return `<tr>
-                    <td class="med">${escHtml(name)}</td>
-                    <td class="qty">Qty ${escHtml(String(m.quantity))}</td>
-                    <td class="instr">${escHtml(m.instructions)}</td>
-                  </tr>`;
-                }).join('')}
-              </table>
-            </div>`
+          : `<div class="vuf-rx-table-wrap"><table class="vuf-rx-table">
+              ${rxMeds.map(m => {
+                const a = m.attributes || {};
+                const med = inc.find(i => i.type === 'medicines' && i.id === m.relationships?.['preferred-medicine']?.data?.id);
+                const medName = med?.attributes?.name || a.medicine_name || '?';
+                const strength = med?.attributes?.strength || '';
+                return `<tr>
+                  <td class="med">${escHtml(medName + (strength ? ' ' + strength : ''))}</td>
+                  <td class="qty">Qty ${escHtml(String(a.quantity || ''))}</td>
+                  <td class="instr">${escHtml(a.instructions || '')}</td>
+                </tr>`;
+              }).join('')}
+            </table></div>`
       );
 
     } catch (e) {

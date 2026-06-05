@@ -466,28 +466,24 @@
       return;
     }
 
-    // Two-step: get recent episodes, then fetch prescriptions per episode
+    // Two-step: get recent episodes, then fetch each episode with prescriptions included
     $http.get(`/api/patients/${patientId}/episodes`, { params: { 'page[size]': 10 } })
     .then(async episodesResp => {
-      const episodeIds = ((episodesResp.data && episodesResp.data.data) || []).map(e => e.id);
-      if (episodeIds.length === 0) {
+      const episodes = (episodesResp.data?.data || []);
+      if (episodes.length === 0) {
         list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
         return;
       }
-      const rxResponses = await Promise.all(
-        episodeIds.map(epId =>
-          $http.get(`/api/episodes/${epId}/prescriptions`, { params: {
-            'include': 'prescription-items,prescription-items.medicine'
-          }}).catch(() => null)
+      // Fetch each episode with prescriptions included — same endpoint the history overlay uses
+      const epResponses = await Promise.all(
+        episodes.map(ep =>
+          $http.get(`/api/episodes/${ep.id}`, { params: {
+            include: 'prescriptions.medicines.preferred-medicine'
+          }}).then(r => ({ epId: ep.id, date: ep.attributes?.visited_on || '', data: r.data }))
+            .catch(() => null)
         )
       );
-      const allData = { data: [], included: [] };
-      rxResponses.forEach(r => {
-        if (!r) return;
-        allData.data.push(...(r.data?.data || []));
-        allData.included.push(...(r.data?.included || []));
-      });
-      const prescriptions = parsePrescriptions(allData);
+      const prescriptions = parsePrescriptions(epResponses.filter(Boolean));
       if (prescriptions.length === 0) {
         list.innerHTML = '<div class="vuf-empty">No past prescriptions found.</div>';
         return;
@@ -537,36 +533,41 @@
     });
   }
 
-  function parsePrescriptions(data) {
-    const included = data.included || [];
-    const rxItems = included.filter(i => i.type === 'prescription-items');
-    const medicines = included.filter(i => i.type === 'medicines');
-    const medMap = Object.fromEntries(medicines.map(m => [m.id, m]));
+  // epResponses: array of { epId, date, data: { data: episodeObj, included: [...] } }
+  function parsePrescriptions(epResponses) {
+    const results = [];
 
-    return (data.data || []).map(rx => {
-      const itemIds = (rx.relationships?.['prescription-items']?.data || []).map(i => i.id);
-      const rxMeds = itemIds.map(id => {
-        const item = rxItems.find(i => i.id === id);
-        if (!item) return null;
-        const medId = item.relationships?.medicine?.data?.id;
-        const med = medMap[medId];
+    epResponses.forEach(({ epId, date, data }) => {
+      const inc = data.included || [];
+      const medicines = inc.filter(i => i.type === 'medicines');
+      const medMap = Object.fromEntries(medicines.map(m => [m.id, m]));
+
+      // prescription-medicines are the line items
+      const rxMeds = inc.filter(i => i.type === 'prescription-medicines');
+      if (rxMeds.length === 0) return;
+
+      const meds = rxMeds.map(m => {
+        const a = m.attributes || {};
+        const medId = m.relationships?.['preferred-medicine']?.data?.id;
+        const medicineObj = medMap[medId] || null;
         return {
-          medicineObj: med || null,
-          instructions: item.attributes?.instructions || '',
-          quantity: item.attributes?.quantity || 1,
+          medicineObj,
+          instructions: a.instructions || '',
+          quantity: a.quantity || 1,
         };
-      }).filter(Boolean).filter(m => m.medicineObj);
+      }).filter(m => m.medicineObj);
 
-      const dateStr = rx.attributes?.created_at
-        ? rx.attributes.created_at.substring(0, 10)
-        : '';
+      if (meds.length === 0) return;
 
-      return {
-        number: rx.attributes?.memo_number || rx.id,
-        date: dateStr,
-        medicines: rxMeds,
-      };
+      const visitDate = (data.data?.attributes?.visited_on || date || '').substring(0, 10);
+      results.push({
+        number: `Visit ${visitDate || epId}`,
+        date: visitDate,
+        medicines: meds,
+      });
     });
+
+    return results;
   }
 
   function injectPrescription(medicines, statusEl) {

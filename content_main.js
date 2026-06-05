@@ -38,8 +38,12 @@
     return /\/#\/patients\/\d+\/episodes\/\d+/.test(location.href);
   }
 
+  function isPatientPage() {
+    return /\/#\/patients\/\d+/.test(location.href);
+  }
+
   function getPatientId() {
-    const m = location.href.match(/\/patients\/(\d+)\/episodes/);
+    const m = location.href.match(/\/patients\/(\d+)/);
     return m ? m[1] : null;
   }
 
@@ -102,7 +106,11 @@
     btn.id = 'vuf-fab';
     btn.title = 'Vinavi Tools';
     btn.innerHTML = '<span class="material-icons-round">tune</span>';
-    btn.addEventListener('click', e => { e.stopPropagation(); togglePanel(); });
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (isEpisodePage()) togglePanel();
+      else openHistory(); // patient page — go straight to history
+    });
     document.body.appendChild(btn);
   }
 
@@ -986,13 +994,13 @@
   function onNavigate() {
     if (location.href === lastHref) return;
     lastHref = location.href;
-    if (isEpisodePage()) setTimeout(injectFab, 600);
+    if (isPatientPage()) setTimeout(injectFab, 600);
     else removeFab();
   }
 
   new MutationObserver(onNavigate).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', onNavigate);
 
-  if (isEpisodePage()) setTimeout(injectFab, 800);
+  if (isPatientPage()) setTimeout(injectFab, 800);
 
 })();

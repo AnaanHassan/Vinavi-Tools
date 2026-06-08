@@ -422,13 +422,19 @@ function renderRxTemplateForm(existing) {
       <input id="rx-name" placeholder="e.g. HTN Routine" value="${existing ? escHtml(existing.name) : ''}">
     </div>
     <div class="form-group">
-      <label>Search and add medicines</label>
-      <input id="rx-med-search" placeholder="Type medicine name (e.g. Amlodipine)…">
-      <div id="rx-med-results" class="service-search-results" style="display:none"></div>
+      <label>Medicines in template <span id="rx-med-count" style="font-weight:400;text-transform:none;letter-spacing:0"></span></label>
+      <div id="rx-med-list"></div>
     </div>
     <div class="form-group">
-      <label>Medicines in template</label>
-      <div id="rx-med-list"></div>
+      <label>Add medicine</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="rx-med-search" placeholder="Search by name (e.g. Amlodipine)…" style="flex:1">
+        <span class="material-icons-round" style="color:var(--muted2);font-size:18px;flex-shrink:0">search</span>
+      </div>
+      <div id="rx-med-results" class="service-search-results" style="display:none"></div>
+      <div id="rx-add-hint" style="font-size:11px;color:var(--muted);margin-top:5px">
+        Type to search · click a result to add · repeat for each medicine
+      </div>
     </div>
   `;
   container.appendChild(form);
@@ -481,8 +487,19 @@ async function searchMedicines(query, resultsEl) {
       row.addEventListener('click', () => {
         pendingMeds.push({ medicineObj: med, instructions: '', quantity: 1 });
         renderPendingMeds();
-        document.getElementById('rx-med-search').value = '';
+        const searchEl = document.getElementById('rx-med-search');
+        searchEl.value = '';
         resultsEl.style.display = 'none';
+        // Brief confirmation then re-focus for next medicine
+        const hint = document.getElementById('rx-add-hint');
+        if (hint) {
+          hint.textContent = `✓ ${escHtml(label)} added — search for another`;
+          hint.style.color = '#16a34a';
+          setTimeout(() => {
+            if (hint) { hint.textContent = 'Type to search · click a result to add · repeat for each medicine'; hint.style.color = ''; }
+          }, 2000);
+        }
+        searchEl.focus();
       });
       resultsEl.appendChild(row);
     });
@@ -496,8 +513,10 @@ function renderPendingMeds() {
   const el = document.getElementById('rx-med-list');
   if (!el) return;
   el.innerHTML = '';
+  const countEl = document.getElementById('rx-med-count');
+  if (countEl) countEl.textContent = pendingMeds.length ? `(${pendingMeds.length})` : '';
   if (pendingMeds.length === 0) {
-    el.innerHTML = '<span style="font-size:11px;color:#94a3b8">No medicines added yet.</span>';
+    el.innerHTML = '<div style="font-size:11px;color:#94a3b8;padding:6px 0">None yet — use the search below to add medicines.</div>';
     return;
   }
   pendingMeds.forEach((med, idx) => {

@@ -180,8 +180,6 @@ async function renderLabSetForm(existing) {
   `;
   container.appendChild(form);
 
-  renderCodeChips();
-
   // Search in services.json
   const searchInput = document.getElementById('ls-code-search');
   const resultsEl = document.getElementById('ls-search-results');
@@ -190,6 +188,8 @@ async function renderLabSetForm(existing) {
     const resp = await fetch(chrome.runtime.getURL('services.json'));
     servicesDb = await resp.json();
   }
+
+  renderCodeChips();
 
   searchInput.addEventListener('input', () => {
     const q = searchInput.value.trim().toLowerCase();
@@ -238,7 +238,9 @@ function renderCodeChips() {
   pendingCodes.forEach(code => {
     const chip = document.createElement('div');
     chip.className = 'code-chip';
-    chip.innerHTML = `${escHtml(code)}<button data-code="${escHtml(code)}">×</button>`;
+    const svc = servicesDb ? servicesDb.find(s => s.code === code) : null;
+    const label = svc ? `${escHtml(code)} · ${escHtml(svc.name)}` : escHtml(code);
+    chip.innerHTML = `${label}<button data-code="${escHtml(code)}">×</button>`;
     chip.querySelector('button').addEventListener('click', () => {
       pendingCodes = pendingCodes.filter(c => c !== code);
       renderCodeChips();

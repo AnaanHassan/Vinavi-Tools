@@ -297,8 +297,11 @@ function importLabSets() {
       if (!Array.isArray(imported)) throw new Error('Not an array');
       const merged = [...labSets];
       imported.forEach(item => {
-        if (!item.id || !item.name || !Array.isArray(item.codes)) return;
-        if (!merged.find(s => s.id === item.id)) merged.push(item);
+        if (!item.name || !Array.isArray(item.codes)) return;
+        if (!item.id) item.id = uuid(); // generate ID if missing
+        const idx = merged.findIndex(s => s.id === item.id);
+        if (idx >= 0) merged[idx] = { starred: false, ...item };
+        else merged.push({ starred: false, ...item });
       });
       labSets = merged;
       await setStorage({ labSets });
